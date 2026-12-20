@@ -380,7 +380,6 @@ async function finalize(){
   const c = document.createElement('canvas'); c.width = Math.round(S.frame.w*k); c.height = Math.round(S.frame.h*k);
   render(c.getContext('2d'), k, false);
   const items = [{ name:'hasil-frame.jpg', blob: await toBlob(c) }];
-  S.shots.forEach((p, i) => p && items.push({ name:'foto-' + (i+1) + '.jpg', blob:p.blob }));
   S.up = { items, i:0 };
   runUpload();
 }

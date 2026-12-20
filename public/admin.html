@@ -148,11 +148,11 @@ ol.how{padding-left:20px;display:flex;flex-direction:column;gap:6px}
     <h3 style="margin-bottom:12px">Pengaturan studio</h3>
     <div style="display:flex;flex-direction:column;gap:12px">
       <label>Nama studio<input id="sName"></label>
-      <label>Folder Google Drive tujuan (tempel link folder atau ID folder)<input id="sDrive" placeholder="https://drive.google.com/drive/folders/xxxx"></label>
-      <p>Koneksi akun Google: <span class="tag" id="gTag">?</span></p>
+      <label>Folder Google Drive tujuan (tempel link folder)<input id="sDrive" placeholder="https://drive.google.com/drive/folders/xxxx"></label>
+      <p>Koneksi Google Drive: <span class="tag" id="gTag">?</span></p>
       <div><button class="btn" id="sSave">Simpan pengaturan</button></div>
       <p class="msg" id="sMsg"></p>
-      <p class="mute">Setiap pelanggan otomatis dibuatkan sub-folder baru di dalam folder ini (tanggal_jam_token).</p>
+      <p class="mute">Foto hasil frame setiap pelanggan disimpan langsung di folder ini dengan nama tanggal_jam_token.jpg.</p>
     </div>
   </div>
 </div>
@@ -313,7 +313,7 @@ $('hCsv').onclick = () => {
 async function loadSettings(){
   const s = await api('/api/admin/settings');
   $('sName').value = s.studio_name || ''; $('sDrive').value = s.drive_root_folder_id || ''; if (s.studio_name) $('ttl').textContent = 'Admin · ' + s.studio_name;
-  $('gTag').textContent = s.google_ready ? 'Kunci Google terpasang' : 'Belum diisi di Vercel'; $('gTag').className = 'tag ' + (s.google_ready ? 'ok' : 'bad');
+  $('gTag').textContent = s.google_ready ? 'Terhubung (Apps Script)' : 'GAS_URL / GAS_SECRET belum diisi di Vercel'; $('gTag').className = 'tag ' + (s.google_ready ? 'ok' : 'bad');
 }
 $('sSave').onclick = async () => {
   try { const r = await api('/api/admin/settings', 'POST', { studio_name: $('sName').value, drive_root_folder_id: $('sDrive').value }); $('sDrive').value = r.drive_root_folder_id; msg('sMsg', 'Tersimpan', true); loadSettings(); } catch (e) { msg('sMsg', e.message); }

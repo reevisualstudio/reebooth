@@ -6,7 +6,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const rows = await sb('settings?select=*');
       const out = {}; rows.forEach((r) => (out[r.key] = r.value));
-      out.google_ready = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REFRESH_TOKEN);
+      out.google_ready = !!(process.env.GAS_URL && process.env.GAS_SECRET);
       return send(res, 200, out);
     }
     if (req.method === 'POST') {
