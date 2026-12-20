@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15181f;--ink2:#1f232d;--ink3:#2b303c;--paper:#f2ede5;--mute:#9aa0ad;--red:#e5484d;--line:#3a4050}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font:500 16px/1.4 'DM Sans',system-ui,sans-serif;overflow-x:hidden}
+h1,h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.02em}
+h1{font-size:clamp(34px,6vw,60px);line-height:1}
+h2{font-size:clamp(24px,4vw,36px)}
+section{display:none;min-height:100%;padding:72px 20px 28px;flex-direction:column;align-items:center;gap:18px}
+section.on{display:flex}
+#timer{position:fixed;top:14px;right:16px;z-index:10;font:800 22px 'Bricolage Grotesque',sans-serif;background:var(--ink2);border:1px solid var(--line);padding:6px 14px;border-radius:99px;display:none;font-variant-numeric:tabular-nums}
+#timer.low{background:var(--red);border-color:var(--red);color:#fff}
+#studio{position:fixed;top:18px;left:20px;z-index:10;font:800 18px 'Bricolage Grotesque',sans-serif;color:var(--mute)}
+.btn{appearance:none;border:0;border-radius:14px;padding:16px 28px;font:700 18px 'DM Sans',sans-serif;background:var(--red);color:#fff;cursor:pointer;min-height:54px}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--paper)}
+.btn.sm{padding:9px 14px;font-size:14px;min-height:0;border-radius:10px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.err{color:#ff8e92;min-height:22px;text-align:center}
+.mute{color:var(--mute)}
+/* login */
+#s-login{justify-content:center;text-align:center}
+#tok{width:min(420px,90vw);text-align:center;font:800 40px 'Bricolage Grotesque',sans-serif;letter-spacing:.25em;text-transform:uppercase;background:var(--ink2);border:2px solid var(--line);border-radius:16px;color:var(--paper);padding:16px 10px}
+#tok:focus{border-color:var(--red);outline:0}
+/* frames */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;width:min(1100px,100%)}
+.card{background:var(--ink2);border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;gap:10px}
+.card:hover,.card:focus-visible{border-color:var(--red)}
+.card .pv{background:#d8d3ca;border-radius:8px;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card img{max-width:100%;max-height:100%;object-fit:contain}
+/* shoot */
+.stage{position:relative;width:min(820px,100%);aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 clamp(100px,22vw,220px) 'Bricolage Grotesque',sans-serif;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(820px,100%)}
+.th{width:104px;background:var(--ink2);border:2px solid var(--line);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.th .im{width:100%;aspect-ratio:4/3;background:var(--ink3);border-radius:6px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:var(--mute);font-weight:700}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* pick */
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;width:min(900px,100%)}
+.pk{position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;aspect-ratio:4/3;background-size:cover;background-position:center;padding:0}
+.pk.on{border-color:var(--red)}
+.pk b{position:absolute;top:8px;left:8px;background:var(--red);color:#fff;border-radius:99px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:17px}
+/* edit */
+.edit{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:min(1100px,100%)}
+#cv{max-width:min(460px,92vw);max-height:68vh;width:auto;height:auto;touch-action:none;border-radius:6px;background:#fff;cursor:grab}
+.tools{display:flex;flex-direction:column;gap:14px;width:min(320px,100%)}
+.tools label{display:flex;flex-direction:column;gap:6px}
+input[type=range]{width:100%;accent-color:var(--red);height:30px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--paper);padding:9px 14px;border-radius:99px;font:700 14px 'DM Sans';cursor:pointer}
+.chip.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+/* upload */
+#s-upload,#s-done{justify-content:center;text-align:center}
+.bar{width:min(420px,90vw);height:12px;background:var(--ink3);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.spin{width:64px;height:64px;border-radius:50%;border:6px solid var(--ink3);border-top-color:var(--red);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+</style>
+</head>
+<body>
+<div id="studio"></div>
+<div id="timer">00:00</div>
+
+<section id="s-login" class="on">
+  <h1 id="hello">Photobooth</h1>
+  <p class="mute">Masukkan nomor token dari kasir untuk mulai.</p>
+  <input id="tok" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="TOKEN" aria-label="Nomor token">
+  <button class="btn" id="go">Mulai sesi</button>
+  <p class="err" id="err1"></p>
+</section>
+
+<section id="s-frames">
+  <h2>Pilih frame favoritmu</h2>
+  <div class="grid" id="fgrid"></div>
+</section>
+
+<section id="s-shoot">
+  <h2 id="shootTitle">Bersiap jepret</h2>
+  <div class="stage"><video id="vid" autoplay playsinline muted></video><div id="count"></div><div id="flash"></div></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="row">
+    <button class="btn" id="btnShoot">Mulai jepret</button>
+    <button class="btn ghost" id="btnNext" style="display:none">Lanjut pilih foto</button>
+  </div>
+  <p class="err" id="err2"></p>
+</section>
+
+<section id="s-pick">
+  <h2 id="pickTitle">Pilih foto</h2>
+  <p class="mute" id="pickSub"></p>
+  <div class="pick" id="pick"></div>
+  <div class="row">
+    <button class="btn ghost" id="pickBack">Jepret ulang</button>
+    <button class="btn" id="pickNext" disabled>Lanjut edit</button>
+  </div>
+</section>
+
+<section id="s-edit">
+  <h2>Atur posisi foto</h2>
+  <div class="edit">
+    <canvas id="cv"></canvas>
+    <div class="tools">
+      <p class="mute">Ketuk kotak foto, lalu geser untuk mengubah posisi.</p>
+      <label>Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></label>
+      <div class="row" style="justify-content:flex-start">
+        <button class="btn ghost sm" id="zOut">Zoom out</button>
+        <button class="btn ghost sm" id="zIn">Zoom in</button>
+        <button class="btn ghost sm" id="zReset">Reset</button>
+      </div>
+      <div><div class="mute" style="margin-bottom:8px">Warna</div><div class="chips" id="chips"></div></div>
+      <button class="btn" id="print">Cetak foto</button>
+      <button class="btn ghost" id="editBack">Ganti pilihan foto</button>
+    </div>
+  </div>
+</section>
+
+<section id="s-upload">
+  <div class="spin" id="spin"></div>
+  <h2 id="upTitle">Sedang mencetak foto…</h2>
+  <div class="bar"><i id="barI"></i></div>
+  <p class="mute" id="upSub">Jangan tutup halaman ini.</p>
+  <p class="err" id="err3"></p>
+  <button class="btn" id="retry" style="display:none">Coba lagi</button>
+</section>
+
+<section id="s-done">
+  <h1>Selesai!</h1>
+  <p id="doneMsg" class="mute">Foto kamu sudah tersimpan. Terima kasih.</p>
+  <button class="btn" id="again">Kembali ke awal</button>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const S = { sid:null, endsAt:0, offset:0, frames:[], frame:null, frameImg:null, slots:[], shots:[], picks:[], tf:[], sel:0, filter:0, over:false, busy:false, finalizing:false, step:'login', stream:null, hb:null, up:{items:[],i:0} };
+const FILTERS = ['none','grayscale(1)','sepia(.35) saturate(1.2)','brightness(1.08) contrast(1.05) saturate(1.15)'];
+const FNAMES = ['Normal','Hitam putih','Hangat','Cerah'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+
+function show(step){
+  S.step = step;
+  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's-'+step));
+  $('timer').style.display = ['login','upload','done'].includes(step) ? 'none' : 'block';
+  window.scrollTo(0,0);
+}
+async function api(path, opt){
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Terjadi kesalahan');
+  return j;
+}
+const remaining = () => S.endsAt - (Date.now() + S.offset);
+
+/* ---------- timer & heartbeat ---------- */
+setInterval(() => {
+  if (!S.sid || ['login','upload','done'].includes(S.step)) return;
+  const r = Math.max(0, remaining());
+  const m = Math.floor(r/60000), s = Math.floor(r/1000) % 60;
+  $('timer').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  $('timer').classList.toggle('low', r < 60000);
+  if (r <= 0) timeUp();
+}, 500);
+
+function beat(extra){
+  if (!S.sid) return Promise.resolve();
+  return api('/api/session', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id:S.sid, step:S.step, frame_name:S.frame && S.frame.name, ...extra }) })
+    .then((j) => { S.offset = j.server_now - Date.now(); S.endsAt = new Date(j.ends_at).getTime(); if (j.status !== 'active' && !S.finalizing && S.step !== 'done') timeUp(); return j; })
+    .catch(() => {});
+}
+
+/* ---------- login ---------- */
+async function login(){
+  $('err1').textContent = '';
+  const token = $('tok').value.trim();
+  if (!token) { $('err1').textContent = 'Nomor token belum diisi'; return; }
+  $('go').disabled = true;
+  try {
+    const j = await api('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ token }) });
+    startSession(j);
+    localStorage.setItem('pb_sid', S.sid);
+    localStorage.setItem('pb_studio', j.studio);
+    $('studio').textContent = j.studio;
+    await openFrames();
+  } catch (e) { $('err1').textContent = e.message; }
+  $('go').disabled = false;
+}
+function startSession(j){ S.sid = j.session_id; S.endsAt = new Date(j.ends_at).getTime(); S.offset = j.server_now - Date.now(); S.over = false; S.finalizing = false; clearInterval(S.hb); S.hb = setInterval(() => beat(), 10000); }
+$('go').onclick = login;
+$('tok').addEventListener('keydown', (e) => e.key === 'Enter' && login());
+
+async function openFrames(){
+  show('frames');
+  S.frame = null; S.shots = []; S.picks = []; stopCam();
+  $('fgrid').innerHTML = '<p class="mute">Memuat frame…</p>';
+  try { S.frames = await api('/api/frames'); } catch (e) { $('fgrid').innerHTML = '<p class="err">'+e.message+'</p>'; return; }
+  if (!S.frames.length) { $('fgrid').innerHTML = '<p class="mute">Belum ada frame. Hubungi kasir.</p>'; return; }
+  $('fgrid').innerHTML = '';
+  S.frames.forEach((f) => {
+    const b = document.createElement('button'); b.className = 'card';
+    b.innerHTML = '<div class="pv"><img alt=""></div><div><b></b><div class="mute"></div></div>';
+    b.querySelector('img').src = f.image_url; b.querySelector('b').textContent = f.name;
+    b.querySelector('.mute').textContent = (f.cols*f.rows) + ' foto dalam frame';
+    b.onclick = () => chooseFrame(f);
+    $('fgrid').appendChild(b);
+  });
+  beat();
+}
+
+/* ---------- frame & layout ---------- */
+function layout(f){
+  const W=f.w,H=f.h,x0=W*f.pad_side/100,y0=H*f.pad_top/100,x1=W-x0,y1=H-H*f.pad_bottom/100,g=W*f.gap/100;
+  const sw=(x1-x0-g*(f.cols-1))/f.cols, sh=(y1-y0-g*(f.rows-1))/f.rows, a=[];
+  for(let r=0;r<f.rows;r++)for(let c=0;c<f.cols;c++)a.push({x:x0+c*(sw+g),y:y0+r*(sh+g),w:sw,h:sh});
+  return a;
+}
+function loadImg(src, cors){ return new Promise((ok,no) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => no(new Error('Gagal memuat gambar')); i.src = src; }); }
+
+async function chooseFrame(f){
+  try { S.frameImg = await loadImg(f.image_url, true); } catch (e) { alert(e.message); return; }
+  S.frame = f; S.slots = layout(f); S.shots = Array(f.shots).fill(null); S.picks = []; S.filter = 0;
+  S.tf = S.slots.map(() => ({ z:1, ox:0, oy:0 }));
+  show('shoot'); beat();
+  $('shootTitle').textContent = f.shots + ' kali jepret · ' + (f.cols*f.rows) + ' foto di frame';
+  renderThumbs(); await startCam();
+}
+
+/* ---------- kamera ---------- */
+async function startCam(){
+  $('err2').textContent = '';
+  if (S.stream) return;
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:1920}, height:{ideal:1080}, facingMode:'user' }, audio:false });
+    $('vid').srcObject = S.stream;
+  } catch (e) { $('err2').textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera di browser, lalu muat ulang.'; }
+}
+function stopCam(){ if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; } }
+
+function renderThumbs(){
+  const box = $('thumbs'); box.innerHTML = '';
+  S.shots.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'th';
+    d.innerHTML = '<div class="im">'+(i+1)+'</div><button class="btn ghost sm" style="width:100%">Retake</button>';
+    const im = d.querySelector('.im'); const bt = d.querySelector('button');
+    if (p) { im.style.backgroundImage = 'url('+p.url+')'; im.textContent = ''; } else bt.style.display = 'none';
+    bt.onclick = () => shootSeq([i]);
+    box.appendChild(d);
+  });
+  const all = S.shots.every(Boolean);
+  $('btnNext').style.display = all ? '' : 'none';
+  $('btnShoot').textContent = all ? 'Jepret ulang semua' : (S.shots.some(Boolean) ? 'Lanjut jepret' : 'Mulai jepret');
+  $('btnShoot').disabled = S.busy; $('btnNext').disabled = S.busy;
+  box.querySelectorAll('button').forEach((b) => (b.disabled = S.busy));
+}
+
+async function shootSeq(idxs){
+  if (S.busy || S.over || !S.stream) return;
+  S.busy = true; renderThumbs();
+  for (const i of idxs) {
+    for (let n = 3; n >= 1; n--) { if (S.over) break; $('count').textContent = n; await sleep(1000); }
+    $('count').textContent = '';
+    if (S.over) break;
+    await capture(i);
+    const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = .9; await sleep(40); fl.style.transition = 'opacity .35s'; fl.style.opacity = 0;
+    renderThumbs();
+    await sleep(900);
+  }
+  S.busy = false; renderThumbs();
+}
+$('btnShoot').onclick = () => {
+  const all = S.shots.every(Boolean);
+  const idx = all ? S.shots.map((_, i) => i) : S.shots.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0);
+  if (all) S.shots = S.shots.map(() => null);
+  shootSeq(idx);
+};
+function capture(i){
+  return new Promise((ok) => {
+    const v = $('vid'); const k = Math.min(1, 1280 / (v.videoWidth || 1280));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth*k); c.height = Math.round(v.videoHeight*k);
+    const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, c.width, c.height);
+    c.toBlob(async (blob) => {
+      const url = URL.createObjectURL(blob); const img = await loadImg(url);
+      S.shots[i] = { blob, url, img }; ok();
+    }, 'image/jpeg', 0.9);
+  });
+}
+$('btnNext').onclick = openPick;
+
+/* ---------- pilih foto ---------- */
+function openPick(){
+  const n = S.slots.length;
+  if (S.shots.length === n) S.picks = S.shots.map((_, i) => i);
+  else S.picks = S.picks.filter((i) => S.shots[i]).slice(0, n);
+  show('pick'); beat();
+  $('pickTitle').textContent = n === 1 ? 'Pilih 1 foto terbaik' : 'Pilih ' + n + ' foto';
+  renderPick();
+}
+function renderPick(){
+  const n = S.slots.length;
+  $('pickSub').textContent = 'Terpilih ' + S.picks.length + ' dari ' + n + '. Urutan angka = posisi di frame.';
+  const box = $('pick'); box.innerHTML = '';
+  S.shots.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'pk' + (S.picks.includes(i) ? ' on' : '');
+    b.style.backgroundImage = 'url(' + p.url + ')'; b.setAttribute('aria-label', 'Foto ' + (i+1));
+    const pos = S.picks.indexOf(i); if (pos >= 0) b.innerHTML = '<b>' + (pos+1) + '</b>';
+    b.onclick = () => { const q = S.picks.indexOf(i); if (q >= 0) S.picks.splice(q, 1); else if (S.picks.length < n) S.picks.push(i); renderPick(); };
+    box.appendChild(b);
+  });
+  $('pickNext').disabled = S.picks.length !== n;
+}
+$('pickBack').onclick = () => { show('shoot'); renderThumbs(); startCam(); };
+$('pickNext').onclick = () => { S.tf = S.slots.map(() => ({ z:1, ox:0, oy:0 })); S.sel = 0; show('edit'); beat(); setupEdit(); };
+
+/* ---------- editor ---------- */
+const cv = $('cv'), cx = cv.getContext('2d');
+function setupEdit(){
+  const f = S.frame, k = Math.min(1, 1000 / Math.max(f.w, f.h));
+  cv.width = Math.round(f.w*k); cv.height = Math.round(f.h*k);
+  $('chips').innerHTML = '';
+  FNAMES.forEach((n, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === S.filter ? ' on' : ''); b.textContent = n; b.onclick = () => { S.filter = i; [...$('chips').children].forEach((c, j) => c.classList.toggle('on', j === i)); draw(); }; $('chips').appendChild(b); });
+  syncZoom(); draw();
+}
+function render(ctx, k, preview){
+  const f = S.frame;
+  ctx.save(); ctx.scale(k, k); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, f.w, f.h);
+  S.slots.forEach((s, i) => {
+    const p = S.shots[S.picks[i]]; if (!p) return;
+    const t = S.tf[i], pw = p.img.naturalWidth, ph = p.img.naturalHeight;
+    const sc = Math.max(s.w/pw, s.h/ph) * t.z, dw = pw*sc, dh = ph*sc, mx = (dw-s.w)/2, my = (dh-s.h)/2;
+    ctx.save(); ctx.beginPath(); ctx.rect(s.x, s.y, s.w, s.h); ctx.clip(); ctx.filter = FILTERS[S.filter];
+    ctx.drawImage(p.img, s.x + s.w/2 - dw/2 + clamp(t.ox*s.w, -mx, mx), s.y + s.h/2 - dh/2 + clamp(t.oy*s.h, -my, my), dw, dh);
+    ctx.restore();
+  });
+  ctx.filter = 'none'; ctx.drawImage(S.frameImg, 0, 0, f.w, f.h);
+  if (preview && S.slots.length > 1) { const s = S.slots[S.sel]; ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 6/k; ctx.setLineDash([22/k, 14/k]); ctx.strokeRect(s.x, s.y, s.w, s.h); }
+  ctx.restore();
+}
+function draw(){ render(cx, cv.width / S.frame.w, true); }
+function fix(i){ const s = S.slots[i], t = S.tf[i], p = S.shots[S.picks[i]]; const pw = p.img.naturalWidth, ph = p.img.naturalHeight; const sc = Math.max(s.w/pw, s.h/ph)*t.z; t.ox = clamp(t.ox, -((pw*sc-s.w)/2)/s.w, ((pw*sc-s.w)/2)/s.w); t.oy = clamp(t.oy, -((ph*sc-s.h)/2)/s.h, ((ph*sc-s.h)/2)/s.h); }
+function syncZoom(){ $('zoom').value = S.tf[S.sel].z; }
+function setZoom(z){ S.tf[S.sel].z = clamp(z, 1, 3); fix(S.sel); syncZoom(); draw(); }
+$('zoom').oninput = (e) => setZoom(+e.target.value);
+$('zIn').onclick = () => setZoom(S.tf[S.sel].z + .15);
+$('zOut').onclick = () => setZoom(S.tf[S.sel].z - .15);
+$('zReset').onclick = () => { S.tf[S.sel] = { z:1, ox:0, oy:0 }; syncZoom(); draw(); };
+let drag = null;
+function pos(e){ const r = cv.getBoundingClientRect(); return { x:(e.clientX-r.left)/r.width*S.frame.w, y:(e.clientY-r.top)/r.height*S.frame.h, px:r.width/S.frame.w }; }
+cv.onpointerdown = (e) => {
+  const p = pos(e); const i = S.slots.findIndex((s) => p.x >= s.x && p.x <= s.x+s.w && p.y >= s.y && p.y <= s.y+s.h);
+  if (i < 0) return; S.sel = i; syncZoom(); drag = { x:e.clientX, y:e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; draw();
+};
+cv.onpointermove = (e) => {
+  if (!drag) return; const p = pos(e), s = S.slots[S.sel], t = S.tf[S.sel];
+  t.ox += (e.clientX - drag.x) / p.px / s.w; t.oy += (e.clientY - drag.y) / p.px / s.h; drag = { x:e.clientX, y:e.clientY }; fix(S.sel); draw();
+};
+cv.onpointerup = cv.onpointercancel = () => { drag = null; cv.style.cursor = 'grab'; };
+$('editBack').onclick = () => { show('pick'); renderPick(); };
+$('print').onclick = finalize;
+
+/* ---------- upload ke Google Drive ---------- */
+function toBlob(c){ return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)); }
+async function finalize(){
+  if (S.finalizing) return; S.finalizing = true; S.over = true; stopCam();
+  show('upload'); $('err3').textContent = ''; $('retry').style.display = 'none'; $('spin').style.display = '';
+  $('upTitle').textContent = 'Sedang mencetak foto…'; $('barI').style.width = '0';
+  beat({ step:'upload' });
+  const k = Math.min(1, 2000 / Math.max(S.frame.w, S.frame.h));
+  const c = document.createElement('canvas'); c.width = Math.round(S.frame.w*k); c.height = Math.round(S.frame.h*k);
+  render(c.getContext('2d'), k, false);
+  const items = [{ name:'hasil-frame.jpg', blob: await toBlob(c) }];
+  S.shots.forEach((p, i) => p && items.push({ name:'foto-' + (i+1) + '.jpg', blob:p.blob }));
+  S.up = { items, i:0 };
+  runUpload();
+}
+async function runUpload(){
+  $('err3').textContent = ''; $('retry').style.display = 'none'; $('spin').style.display = '';
+  const u = S.up;
+  try {
+    for (; u.i < u.items.length; u.i++) {
+      $('upSub').textContent = 'Mengunggah ' + (u.i+1) + ' dari ' + u.items.length + '. Jangan tutup halaman ini.';
+      let ok = false, last;
+      for (let t = 0; t < 3 && !ok; t++) {
+        try { await api('/api/upload?id=' + S.sid + '&name=' + u.items[u.i].name, { method:'POST', headers:{'Content-Type':'application/octet-stream'}, body:u.items[u.i].blob }); ok = true; }
+        catch (e) { last = e; await sleep(1200); }
+      }
+      if (!ok) throw last;
+      $('barI').style.width = Math.round((u.i+1) / u.items.length * 100) + '%';
+    }
+    await beat({ action:'finish' });
+    done('Foto kamu sudah tersimpan. Terima kasih!');
+  } catch (e) {
+    $('spin').style.display = 'none'; $('upTitle').textContent = 'Upload terhenti';
+    $('err3').textContent = e.message; $('retry').style.display = '';
+  }
+}
+$('retry').onclick = runUpload;
+
+function done(msg){
+  clearInterval(S.hb); localStorage.removeItem('pb_sid'); S.sid = null; stopCam();
+  $('doneMsg').textContent = msg; show('done'); setTimeout(() => S.step === 'done' && location.reload(), 20000);
+}
+$('again').onclick = () => location.reload();
+
+/* ---------- waktu habis ---------- */
+function timeUp(){
+  if (S.over || S.finalizing || S.step === 'done' || S.step === 'login') return;
+  S.over = true;
+  const have = S.shots.map((p, i) => p ? i : -1).filter((i) => i >= 0);
+  if (S.frame && have.length) {
+    const n = S.slots.length, used = new Set(S.picks.filter((i) => S.shots[i]));
+    const picks = [];
+    for (let i = 0; i < n; i++) {
+      let p = S.picks[i]; if (p == null || !S.shots[p]) { p = have.find((h) => !used.has(h)); if (p == null) p = have[i % have.length]; used.add(p); }
+      picks.push(p);
+    }
+    S.picks = picks; if (S.tf.length !== n) S.tf = S.slots.map(() => ({ z:1, ox:0, oy:0 }));
+    S.finalizing = false; finalize();
+  } else { done('Waktu sesi sudah habis.'); }
+}
+
+/* ---------- lanjutkan sesi jika halaman dimuat ulang ---------- */
+(async () => {
+  $('studio').textContent = localStorage.getItem('pb_studio') || '';
+  const sid = localStorage.getItem('pb_sid'); if (!sid) return;
+  try {
+    const j = await api('/api/session?id=' + sid);
+    if (j.status !== 'active' || new Date(j.ends_at).getTime() < j.server_now) { localStorage.removeItem('pb_sid'); return; }
+    startSession({ session_id: sid, ends_at: j.ends_at, server_now: j.server_now });
+    await openFrames();
+  } catch (e) { localStorage.removeItem('pb_sid'); }
+})();
+</script>
+</body>
+</html>
