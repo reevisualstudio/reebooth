@@ -141,7 +141,7 @@
     .wordmark{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;}
     .panel.active{animation:panelIn .5s cubic-bezier(.22,1,.36,1);}
     @keyframes panelIn{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
-    tbody tr{transition:background .2s;animation:rowIn .45s both;} tbody tr:hover{background:#f5f6ff;}
+    tbody:not(#tbody-monitor) tr{animation:rowIn .45s both;} tbody tr{transition:background .2s;} tbody tr:hover{background:#f5f6ff;}
     @keyframes rowIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
     input:focus,select:focus{border-color:var(--a1);box-shadow:0 0 0 4px rgba(99,102,241,.15);}
     .modal-backdrop.open{animation:fade .25s;backdrop-filter:blur(4px);} .modal-backdrop.open .modal-box{animation:pop .35s cubic-bezier(.34,1.56,.64,1);}
@@ -149,6 +149,10 @@
     .confirm-box{text-align:center;} .confirm-box h3{margin:10px 0 6px;font-size:18px;}
     .cf-icon{width:56px;height:56px;margin:0 auto;border-radius:50%;background:#fee2e2;color:#ef4444;font-size:30px;font-weight:700;display:grid;place-items:center;animation:shake .6s .2s;}
     @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+    /* Layar penuh */
+    .main-area{max-width:none !important;width:100%;}
+    #tbody-monitor tr{animation:none !important;} #tbody-monitor td{transition:none;}
+    .card:hover{transform:none;}
   </style>
 </head>
 <body>
@@ -610,7 +614,7 @@
       const tb = $('tbody-monitor');
       if (!tb) return;
       const now = Date.now() + serverOffset;
-      tb.innerHTML = lastSessions.map(s => {
+      const rows = lastSessions.map(s => {
         const v = sessionView(s, now);
         const photo = v.photoMs === null
           ? '<span class="timer idle">Belum mulai</span>'
@@ -630,7 +634,21 @@
           <td class="num">${Number(s.files_uploaded || 0)}</td>
           <td>${v.badge}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="6" class="empty">Belum ada sesi</td></tr>';
+      });
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Belum ada sesi</td></tr>'; return; }
+      if (tb.children.length !== rows.length || tb.querySelector('.empty')) {
+        tb.innerHTML = rows.join('');
+        Array.from(tb.children).forEach((tr, i) => { tr._h = rows[i]; });
+        return;
+      }
+      rows.forEach((h, i) => {
+        const tr = tb.children[i];
+        if (tr._h === h) return;           // tidak berubah -> jangan disentuh
+        const tmp = document.createElement('tbody'); tmp.innerHTML = h;
+        const nw = tmp.firstElementChild, old = Array.from(tr.children), nn = Array.from(nw.children);
+        nn.forEach((td, k) => { if (old[k].innerHTML !== td.innerHTML) old[k].innerHTML = td.innerHTML; });
+        tr._h = h;
+      });
     }
 
     /* ================= TOKEN & HARGA ================= */
