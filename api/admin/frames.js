@@ -1,44 +1,82 @@
-const { sb, send, requireAdmin } = require('../_lib');
-const SB = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
-const num = (v, d, min, max) => { v = parseFloat(v); return isNaN(v) ? d : Math.min(max, Math.max(min, v)); };
+const crypto = require('crypto');
+const { sbFetch, sbStorageUpload, sbStorageDelete, requireAuth, readBody } = require('../_lib/supabase');
 
-function layout(b) {
-  return {
-    name: String(b.name || 'Frame').slice(0, 60),
-    cols: num(b.cols, 1, 1, 6), rows: num(b.rows, 1, 1, 8),
-    pad_top: num(b.pad_top, 5, 0, 60), pad_side: num(b.pad_side, 5, 0, 45), pad_bottom: num(b.pad_bottom, 5, 0, 60),
-    gap: num(b.gap, 2, 0, 20), shots: num(b.shots, 6, 1, 12), sort: num(b.sort, 0, 0, 999),
-  };
-}
+module.exports = async function handler(req, res) {
+  const user = requireAuth(req, res);
+  if (!user) return;
 
-module.exports = async (req, res) => {
-  if (!requireAdmin(req, res)) return;
   try {
-    if (req.method === 'GET') return send(res, 200, await sb('frames?select=*&order=sort.asc,created_at.asc'));
-    const b = req.body || {};
+    if (req.method === 'GET') {
+      const frames = await sbFetch('frames?order=sort.asc,created_at.desc');
+      return res.status(200).json({ ok: true, frames });
+    }
+
     if (req.method === 'POST') {
-      const m = /^data:image\/png;base64,(.+)$/.exec(b.image || '');
-      if (!m) return send(res, 400, { error: 'Gambar frame harus PNG' });
-      const buf = Buffer.from(m[1], 'base64');
-      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.png`;
-      const up = await fetch(`${SB}/storage/v1/object/frames/${path}`, {
-        method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'image/png' }, body: buf,
+      const b = await readBody(req);
+      if (!b.name || !b.image_data) {
+        return res.status(400).json({ ok: false, error: 'Nama frame dan gambar wajib diisi' });
+      }
+      const match = String(b.image_data).match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      if (!match) {
+        return res.status(400).json({ ok: false, error: 'Format gambar harus Data URL base64 (PNG/JPG)' });
+      }
+      const contentType = match[1];
+      const ext = contentType.includes('png') ? 'png' : 'jpg';
+      const buffer = Buffer.from(match[2], 'base64');
+      const filename = `frame_${Date.now()}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
+      const uploaded = await sbStorageUpload('frames', filename, buffer, contentType);
+
+      const created = await sbFetch('frames', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: {
+          name: String(b.name).trim(),
+          tema: String(b.tema || 'Classic').trim(),
+          price: Math.max(0, Number(b.price || 15000)),
+          image_url: uploaded.public_url,
+          storage_path: uploaded.storage_path,
+          w: Number(b.w || 1200),
+          h: Number(b.h || 1800),
+          cols: Number(b.cols || 2), // Default 4R: 2 kolom x 3 baris = 6 slot kosong (3 kiri, 3 kanan)
+          rows: Number(b.rows || 3),
+          pad_top: Number(b.pad_top ?? 6),
+          pad_side: Number(b.pad_side ?? 5),
+          pad_bottom: Number(b.pad_bottom ?? 8),
+          gap: Number(b.gap ?? 3),
+          shots: Number(b.shots || 10), // Maksimal 10x jepretan
+          active: true,
+          sort: Number(b.sort || 0),
+        },
       });
-      if (!up.ok) return send(res, 500, { error: 'Upload frame gagal: ' + (await up.text()) });
-      const row = { ...layout(b), image_url: `${SB}/storage/v1/object/public/frames/${path}`, storage_path: path, w: num(b.w, 1200, 100, 6000), h: num(b.h, 1800, 100, 6000) };
-      return send(res, 200, await sb('frames', { method: 'POST', body: row }));
+      return res.status(201).json({ ok: true, frame: created[0] });
     }
+
     if (req.method === 'PATCH') {
-      const patch = { ...layout(b) };
-      if (typeof b.active === 'boolean') patch.active = b.active;
-      return send(res, 200, await sb(`frames?id=eq.${b.id}`, { method: 'PATCH', body: patch }));
+      const b = await readBody(req);
+      if (!b.id) return res.status(400).json({ ok: false, error: 'ID frame wajib diisi' });
+      const updateBody = {};
+      if (b.name !== undefined) updateBody.name = b.name;
+      if (b.tema !== undefined) updateBody.tema = b.tema;
+      if (b.price !== undefined) updateBody.price = Math.max(0, Number(b.price));
+      if (typeof b.active === 'boolean') updateBody.active = b.active;
+      if (b.sort !== undefined) updateBody.sort = Number(b.sort);
+      await sbFetch(`frames?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: updateBody });
+      return res.status(200).json({ ok: true });
     }
+
     if (req.method === 'DELETE') {
-      const f = (await sb(`frames?id=eq.${req.query.id}&select=storage_path`))[0];
-      if (f) await fetch(`${SB}/storage/v1/object/frames/${f.storage_path}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
-      await sb(`frames?id=eq.${req.query.id}`, { method: 'DELETE' });
-      return send(res, 200, { ok: true });
+      const id = req.query.id || (await readBody(req)).id;
+      if (!id) return res.status(400).json({ ok: false, error: 'ID frame wajib diisi' });
+      const rows = await sbFetch(`frames?id=eq.${encodeURIComponent(id)}&select=storage_path`);
+      if (rows && rows[0] && rows[0].storage_path) {
+        await sbStorageDelete('frames', rows[0].storage_path);
+      }
+      await sbFetch(`frames?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return res.status(200).json({ ok: true });
     }
-    send(res, 405, { error: 'Method salah' });
-  } catch (e) { send(res, 500, { error: e.message }); }
+
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
 };
