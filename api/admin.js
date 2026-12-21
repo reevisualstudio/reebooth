@@ -15,6 +15,29 @@ function generateCode() {
   return 'RB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
 }
 
+const BASE_DURATION_MINUTES = 10;
+const TIME_BLOCK_MINUTES = 5;
+
+function clampInt(v, min, max) {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n)) return min;
+  return Math.min(max, Math.max(min, n));
+}
+
+// Harga tambahan (bisa diubah dari panel Token & Harga). Default: 5 menit = 10 ribu, cetak frame = 10 ribu.
+async function getAddonPrices() {
+  const rows = await sbFetch('settings?key=in.(addon_time_price,addon_print_price)&select=key,value');
+  const map = {};
+  for (const r of rows || []) {
+    if (r.value !== null && r.value !== '' && Number.isFinite(Number(r.value))) map[r.key] = Number(r.value);
+  }
+  return {
+    time_price: map.addon_time_price ?? 10000,
+    print_price: map.addon_print_price ?? 10000,
+    time_minutes: TIME_BLOCK_MINUTES,
+  };
+}
+
 function calcGrowth(current, previous) {
   if (previous === 0) return current > 0 ? 100 : 0;
   return Number((((current - previous) / previous) * 100).toFixed(1));
@@ -72,15 +95,25 @@ module.exports = async function handler(req, res) {
       if (req.method === 'POST') {
         const b = await readBody(req);
         const code = b.code ? String(b.code).trim().toUpperCase() : generateCode();
-        const peopleCount = Math.max(1, Number(b.people_count || 1));
-        const extraMinutes = Math.max(0, Number(b.extra_minutes || 0));
-        const basePrice = Math.max(0, Number(b.base_price ?? 15000));
-        const extraPersonPrice = Math.max(0, Number(b.extra_person_price ?? 15000));
-        const extraTimePrice = Math.max(0, Number(b.extra_time_price ?? 5000));
-        const calculatedPrice =
-          b.price !== undefined && b.price !== ''
-            ? Math.max(0, Number(b.price))
-            : basePrice + (peopleCount - 1) * extraPersonPrice + (extraMinutes > 0 ? extraTimePrice : 0);
+
+        // Harga dihitung di server dari tema + harga tambahan, bukan dari angka kiriman browser.
+        const temaName = String(b.tema || '').trim();
+        if (!temaName) return res.status(400).json({ ok: false, error: 'Pilih tema terlebih dahulu' });
+        const themeRows = await sbFetch(`themes?name=eq.${encodeURIComponent(temaName)}&limit=1`);
+        const theme = themeRows && themeRows[0];
+        if (!theme) return res.status(400).json({ ok: false, error: 'Tema belum dibuat. Tambahkan dulu di panel Tema' });
+
+        const addons = await getAddonPrices();
+        const peopleCount = clampInt(b.people_count, 1, 20);
+        const timeBlocks = clampInt(b.extra_time_blocks, 0, 12);
+        const extraPrints = clampInt(b.extra_prints, 0, 20);
+        const extraMinutes = timeBlocks * TIME_BLOCK_MINUTES;
+        const pricePerPerson = Number(theme.price_per_person || 0);
+
+        const price =
+          peopleCount * pricePerPerson +
+          timeBlocks * addons.time_price +
+          extraPrints * addons.print_price;
 
         const created = await sbFetch('tokens', {
           method: 'POST',
@@ -88,15 +121,17 @@ module.exports = async function handler(req, res) {
           body: {
             code,
             label: b.label ? String(b.label).trim() : null,
-            tema: b.tema ? String(b.tema).trim() : 'Classic',
+            tema: theme.name,
             people_count: peopleCount,
             extra_minutes: extraMinutes,
-            base_price: basePrice,
-            extra_person_price: extraPersonPrice,
-            extra_time_price: extraTimePrice,
-            price: calculatedPrice,
+            extra_prints: extraPrints,
+            base_price: pricePerPerson,
+            extra_person_price: pricePerPerson,
+            extra_time_price: addons.time_price,
+            extra_print_price: addons.print_price,
+            price,
             max_uses: 1,
-            duration_minutes: Math.max(1, Number(b.duration_minutes || 10)) + extraMinutes,
+            duration_minutes: BASE_DURATION_MINUTES + extraMinutes,
             active: true,
           },
         });
@@ -106,12 +141,9 @@ module.exports = async function handler(req, res) {
         const b = await readBody(req);
         if (!b.id) return res.status(400).json({ ok: false, error: 'ID token wajib diisi' });
         const updateBody = {};
-        if (b.label !== undefined) updateBody.label = b.label;
-        if (b.tema !== undefined) updateBody.tema = b.tema;
-        if (b.base_price !== undefined) updateBody.base_price = Math.max(0, Number(b.base_price));
-        if (b.extra_person_price !== undefined) updateBody.extra_person_price = Math.max(0, Number(b.extra_person_price));
-        if (b.extra_time_price !== undefined) updateBody.extra_time_price = Math.max(0, Number(b.extra_time_price));
-        if (b.price !== undefined) updateBody.price = Math.max(0, Number(b.price));
+        if (b.label !== undefined) updateBody.label = String(b.label).trim();
+        if (b.price !== undefined && b.price !== '') updateBody.price = Math.max(0, Number(b.price));
+        if (Object.keys(updateBody).length === 0) return res.status(400).json({ ok: false, error: 'Tidak ada data yang diubah' });
         const updated = await sbFetch(`tokens?id=eq.${encodeURIComponent(b.id)}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
@@ -123,6 +155,93 @@ module.exports = async function handler(req, res) {
         const id = req.query.id || (await readBody(req)).id;
         if (!id) return res.status(400).json({ ok: false, error: 'ID token wajib diisi' });
         await sbFetch(`tokens?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+        return res.status(200).json({ ok: true });
+      }
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    }
+
+    if (route === 'themes') {
+      if (req.method === 'GET') {
+        const themes = await sbFetch('themes?order=created_at.asc');
+        const addons = await getAddonPrices();
+        return res.status(200).json({ ok: true, themes, addons });
+      }
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        const now = new Date().toISOString();
+
+        if (b.action === 'save_addons') {
+          const timePrice = Math.max(0, Number(b.time_price));
+          const printPrice = Math.max(0, Number(b.print_price));
+          if (!Number.isFinite(timePrice) || !Number.isFinite(printPrice)) {
+            return res.status(400).json({ ok: false, error: 'Harga tambahan harus berupa angka' });
+          }
+          await sbFetch('settings?on_conflict=key', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: [
+              { key: 'addon_time_price', value: String(timePrice), updated_at: now },
+              { key: 'addon_print_price', value: String(printPrice), updated_at: now },
+            ],
+          });
+          return res.status(200).json({ ok: true });
+        }
+
+        const name = String(b.name || '').trim();
+        const price = Number(b.price_per_person);
+        if (!name) return res.status(400).json({ ok: false, error: 'Nama tema wajib diisi' });
+        if (!Number.isFinite(price) || price < 0) return res.status(400).json({ ok: false, error: 'Harga per orang tidak valid' });
+        try {
+          const created = await sbFetch('themes', {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: { name, price_per_person: Math.round(price), active: true },
+          });
+          return res.status(201).json({ ok: true, theme: created[0] });
+        } catch (e) {
+          if (/duplicate|unique/i.test(e.message)) return res.status(400).json({ ok: false, error: 'Nama tema sudah ada' });
+          throw e;
+        }
+      }
+      if (req.method === 'PATCH') {
+        const b = await readBody(req);
+        if (!b.id) return res.status(400).json({ ok: false, error: 'ID tema wajib diisi' });
+        const current = await sbFetch(`themes?id=eq.${encodeURIComponent(b.id)}&limit=1`);
+        const old = current && current[0];
+        if (!old) return res.status(404).json({ ok: false, error: 'Tema tidak ditemukan' });
+
+        const updateBody = {};
+        if (b.name !== undefined) {
+          const n = String(b.name).trim();
+          if (!n) return res.status(400).json({ ok: false, error: 'Nama tema tidak boleh kosong' });
+          updateBody.name = n;
+        }
+        if (b.price_per_person !== undefined) {
+          const p = Number(b.price_per_person);
+          if (!Number.isFinite(p) || p < 0) return res.status(400).json({ ok: false, error: 'Harga per orang tidak valid' });
+          updateBody.price_per_person = Math.round(p);
+        }
+        try {
+          const updated = await sbFetch(`themes?id=eq.${encodeURIComponent(b.id)}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: updateBody,
+          });
+          // Jika nama tema diganti, frame & token yang belum dipakai ikut diperbarui
+          if (updateBody.name && updateBody.name !== old.name) {
+            await sbFetch(`frames?tema=eq.${encodeURIComponent(old.name)}`, { method: 'PATCH', body: { tema: updateBody.name } });
+            await sbFetch(`tokens?tema=eq.${encodeURIComponent(old.name)}&used_count=eq.0`, { method: 'PATCH', body: { tema: updateBody.name } });
+          }
+          return res.status(200).json({ ok: true, theme: updated[0] });
+        } catch (e) {
+          if (/duplicate|unique/i.test(e.message)) return res.status(400).json({ ok: false, error: 'Nama tema sudah ada' });
+          throw e;
+        }
+      }
+      if (req.method === 'DELETE') {
+        const id = req.query.id || (await readBody(req)).id;
+        if (!id) return res.status(400).json({ ok: false, error: 'ID tema wajib diisi' });
+        await sbFetch(`themes?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
         return res.status(200).json({ ok: true });
       }
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -142,13 +261,16 @@ module.exports = async function handler(req, res) {
         const buffer = Buffer.from(match[2], 'base64');
         const filename = `frame_${Date.now()}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
         const uploaded = await sbStorageUpload('frames', filename, buffer, match[1]);
+        const frameTema = String(b.tema || 'Classic').trim();
+        const themeRows = await sbFetch(`themes?name=eq.${encodeURIComponent(frameTema)}&limit=1`);
+        const framePrice = themeRows && themeRows[0] ? Number(themeRows[0].price_per_person || 0) : 0;
         const created = await sbFetch('frames', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: {
             name: String(b.name).trim(),
-            tema: String(b.tema || 'Classic').trim(),
-            price: Math.max(0, Number(b.price || 15000)),
+            tema: frameTema,
+            price: framePrice,
             image_url: uploaded.public_url,
             storage_path: uploaded.storage_path,
             w: 1200, h: 1800, cols: 2, rows: 3, pad_top: 6, pad_side: 5, pad_bottom: 8, gap: 3, shots: 10, active: true, sort: 0,
@@ -190,11 +312,22 @@ module.exports = async function handler(req, res) {
           const result = await callGas({ action: 'testFolder', folderId });
           return res.status(200).json({ ok: true, folderName: result.folderName, folderUrl: result.folderUrl });
         }
+        if (b.action === 'remove_wallpaper') {
+          await sbFetch('settings?on_conflict=key', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: { key: 'wallpaper_url', value: '', updated_at: new Date().toISOString() },
+          });
+          return res.status(200).json({ ok: true });
+        }
         if (b.action === 'upload_wallpaper') {
           const match = String(b.image_data || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
           if (!match) return res.status(400).json({ ok: false, error: 'Format gambar wallpaper tidak valid' });
           const ext = match[1].includes('png') ? 'png' : 'jpg';
           const buffer = Buffer.from(match[2], 'base64');
+          if (buffer.length > 3.5 * 1024 * 1024) {
+            return res.status(413).json({ ok: false, error: 'Ukuran wallpaper terlalu besar (maks 3,5 MB setelah dikompres)' });
+          }
           const path = `wallpapers/bg_${Date.now()}_${crypto.randomBytes(2).toString('hex')}.${ext}`;
           const uploaded = await sbStorageUpload('frames', path, buffer, match[1]);
           await sbFetch('settings?on_conflict=key', {

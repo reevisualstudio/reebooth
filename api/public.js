@@ -5,6 +5,7 @@ module.exports = async function handler(req, res) {
 
   try {
     if (route === 'config') {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
       const [settingsRows, frames] = await Promise.all([
         sbFetch('settings?select=key,value'),
         sbFetch('frames?active=eq.true&order=sort.asc,created_at.desc'),
@@ -51,6 +52,9 @@ module.exports = async function handler(req, res) {
           status: 'active',
           step: 'customer_info',
           price: Number(tok.price || 0),
+          people_count: Number(tok.people_count || 1),
+          extra_minutes: Number(tok.extra_minutes || 0),
+          extra_prints: Number(tok.extra_prints || 0),
           last_seen: now.toISOString(),
         },
       });

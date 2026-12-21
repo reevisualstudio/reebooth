@@ -55,8 +55,37 @@ async function sbRpc(fn, params = {}) {
   return data;
 }
 
+const _bucketReady = {};
+
+// Pastikan bucket ada DAN publik. Penyebab umum wallpaper/frame tidak tampil:
+// bucket belum dibuat, atau bucket sudah ada tetapi bersifat privat.
+async function ensureBucket(bucket) {
+  assertEnv();
+  if (_bucketReady[bucket]) return;
+  const headers = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    'Content-Type': 'application/json',
+  };
+  const created = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ id: bucket, name: bucket, public: true }),
+  });
+  if (!created.ok) {
+    // Kemungkinan besar sudah ada -> pastikan statusnya publik
+    await fetch(`${SUPABASE_URL}/storage/v1/bucket/${bucket}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ public: true }),
+    });
+  }
+  _bucketReady[bucket] = true;
+}
+
 async function sbStorageUpload(bucket, objectPath, buffer, contentType) {
   assertEnv();
+  await ensureBucket(bucket);
   const cleanPath = objectPath.replace(/^\/+/, '');
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${cleanPath}`, {
     method: 'POST',
@@ -199,6 +228,7 @@ module.exports = {
   sbFetch,
   sbRpc,
   sbStorageUpload,
+  ensureBucket,
   sbStorageDelete,
   callGas,
   hashPassword,

@@ -3,282 +3,136 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>REEBOOTH Admin — Studio Control</title>
+  <title>REEBOOTH Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
-      --bg: #0b0e14;
-      --sidebar: #111622;
-      --card: #161c2c;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-2: #ec4899;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bg: #f6f7f8;
+      --panel: #ffffff;
+      --line: #e5e7ea;
+      --ink: #15171c;
+      --muted: #6a7280;
+      --soft: #f0f1f3;
+      --ok: #137a49;   --ok-bg: #e6f4ec;
+      --warn: #8f5f00; --warn-bg: #fbf1d9;
+      --bad: #b3261e;  --bad-bg: #fcebe9;
+      --info: #3b4558; --info-bg: #eceef2;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+    h2 { font-size: 20px; font-weight: 600; }
+    h3 { font-size: 15px; font-weight: 600; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12.5px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--soft); padding: 2px 6px; border-radius: 5px; }
 
-    /* LOGIN SCREEN (Laptop-friendly, zero click blockers) */
-    #login-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(99, 102, 241, 0.18), transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(236, 72, 153, 0.16), transparent 45%),
-        var(--bg);
-      padding: 24px;
-    }
-    .login-card {
-      width: 100%;
-      max-width: 430px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 36px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
-      animation: popIn 0.45s var(--ease);
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(16px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .login-card h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
-    .login-card p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    /* Login */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 32px; }
+    .login-card h1 { font-size: 20px; font-weight: 600; margin: 18px 0 4px; }
+    .wordmark { font-weight: 700; letter-spacing: .2em; font-size: 15px; }
 
-    /* LAYOUT LAPTOP */
-    #admin-shell {
-      display: none;
-      grid-template-columns: 260px 1fr;
-      min-height: 100vh;
-    }
-    .sidebar {
-      background: var(--sidebar);
-      border-right: 1px solid var(--border);
-      padding: 24px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 12px 20px;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-    }
-    .brand-dot {
-      width: 32px; height: 32px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-size: 16px;
-    }
-    .nav-btn {
-      width: 100%;
-      text-align: left;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.25s var(--ease);
-    }
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.06);
-      color: #fff;
-      transform: translateX(4px);
-    }
-    .nav-btn.active {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(236, 72, 153, 0.18));
-      color: #fff;
-      border: 1px solid rgba(129, 140, 248, 0.4);
-    }
-    .sidebar-footer {
-      margin-top: auto;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-
-    .main-area {
-      padding: 28px 34px;
-      max-width: 1400px;
-    }
-    .panel {
-      display: none;
-      animation: fadeSlide 0.38s var(--ease);
-    }
+    /* Layout */
+    #admin-shell { display: none; grid-template-columns: 224px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--panel); border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; }
+    .sidebar .wordmark { padding: 0 10px 20px; }
+    .nav-btn { width: 100%; text-align: left; padding: 9px 10px; border: none; border-left: 2px solid transparent; border-radius: 0 6px 6px 0; background: transparent; color: var(--muted); font: 500 14px inherit; font-family: inherit; cursor: pointer; }
+    .nav-btn:hover { color: var(--ink); background: var(--soft); }
+    .nav-btn.active { color: var(--ink); font-weight: 600; background: var(--soft); border-left-color: var(--ink); }
+    .sidebar-footer { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--line); }
+    .main-area { padding: 28px 36px 48px; max-width: 1240px; width: 100%; }
+    .panel { display: none; }
     .panel.active { display: block; }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
 
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 22px;
-      gap: 16px;
-    }
-    .panel-header h2 { font-size: 24px; font-weight: 800; }
+    /* Blok konten */
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+    .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .stat-label { font-size: 12.5px; color: var(--muted); }
+    .stat-val { font-size: 24px; font-weight: 600; margin: 4px 0 2px; }
+    .up { color: var(--ok); } .down { color: var(--bad); }
 
-    /* Cards & Grid */
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 22px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-    .stat-label { font-size: 13px; color: var(--muted); font-weight: 600; }
-    .stat-val { font-size: 26px; font-weight: 800; margin: 6px 0; }
-    .stat-growth { font-size: 13px; font-weight: 700; }
-    .up { color: var(--success); }
-    .down { color: var(--danger); }
+    /* Form */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea { width: 100%; height: 38px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 400 14px inherit; font-family: inherit; outline: none; }
+    input[type=file] { padding: 7px 8px; height: auto; }
+    input:focus, select:focus { border-color: var(--ink); }
+    .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .row .field { flex: 1; min-width: 140px; margin-bottom: 0; }
 
-    /* Inputs & Buttons */
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-    input, select, textarea {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: #0d111a;
-      color: #fff;
-      font-family: inherit;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
-    }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font: 600 13.5px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+    .btn:hover { opacity: .88; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-sm { height: 30px; padding: 0 11px; font-size: 12.5px; }
+    .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { background: var(--soft); opacity: 1; }
+    .btn-danger { background: #fff; color: var(--bad); border-color: #efc7c3; }
+    .btn-danger:hover { background: var(--bad-bg); opacity: 1; }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 11px;
-      border: none;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      color: #fff;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), filter 0.2s;
-    }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(99, 102, 241, 0.35); filter: brightness(1.06); }
-    .btn:active { transform: translateY(0) scale(0.97); }
-    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
-    .btn-sec { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); }
-    .btn-sec:hover { box-shadow: none; background: rgba(255, 255, 255, 0.14); }
-    .btn-success { background: linear-gradient(135deg, #059669, #10b981); }
-    .btn-danger { background: linear-gradient(135deg, #dc2626, #ef4444); }
-
-    /* Table */
+    /* Tabel */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    td.num { font-variant-numeric: tabular-nums; }
+    .empty { color: var(--muted); padding: 22px 12px; text-align: center; }
+    .actions { display: flex; gap: 6px; }
 
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .b-active { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
-    .b-hangus { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .b-info { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+    .b-active { background: var(--ok-bg); color: var(--ok); }
+    .b-hangus { background: var(--bad-bg); color: var(--bad); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-info { background: var(--info-bg); color: var(--info); }
+    .timer { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
+    .timer.low { color: var(--bad); }
+    .timer.idle { color: var(--muted); font-weight: 400; font-size: 14px; }
 
-    /* Progress bar */
-    .progress-track {
-      width: 100%;
-      height: 12px;
-      background: #0d111a;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      margin: 10px 0;
-    }
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      width: 0%;
-      transition: width 0.5s var(--ease);
-    }
+    /* Rincian harga */
+    .summary { background: var(--soft); border-radius: 8px; padding: 14px 16px; }
+    .summary .line { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+    .summary .total { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; font-weight: 600; font-size: 16px; }
 
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 20px;
-    }
+    .progress-track { width: 100%; height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { height: 100%; background: var(--ink); width: 0%; transition: width .4s; }
+    .wallpaper-preview { width: 100%; max-width: 360px; aspect-ratio: 16/9; border: 1px solid var(--line); border-radius: 8px; background: var(--soft) center / cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+
+    /* Modal & toast */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,17,22,.45); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
     .modal-backdrop.open { display: flex; }
-    .modal-box {
-      width: 100%;
-      max-width: 520px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 26px;
-      animation: popIn 0.3s var(--ease);
+    .modal-box { width: 100%; max-width: 440px; background: #fff; border-radius: 12px; padding: 24px; }
+    .modal-box h3 { margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+    #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 200; max-width: 90vw; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.err { background: var(--bad); }
+
+    @media (max-width: 900px) {
+      #admin-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+      .sidebar .wordmark { width: 100%; padding-bottom: 8px; }
+      .nav-btn { width: auto; border-left: none; border-radius: 6px; }
+      .sidebar-footer { width: 100%; margin-top: 8px; }
+      .main-area { padding: 20px 16px 40px; }
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- 1. LOGIN SCREEN -->
+  <!-- LOGIN -->
   <div id="login-screen">
     <div class="login-card">
-      <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
-        <div class="brand-dot">R</div>
-        <span style="font-weight:800; font-size:20px; letter-spacing:0.1em;">REEBOOTH</span>
-      </div>
-      <h1>Login Admin</h1>
-      <p>Masuk ke panel kontrol studio untuk mengelola token, frame, keuangan, dan penyimpanan.</p>
+      <div class="wordmark">REEBOOTH</div>
+      <h1>Masuk admin</h1>
+      <p class="muted" style="margin-bottom:22px;">Kelola token, tema, frame, keuangan, dan penyimpanan.</p>
       <form id="login-form" onsubmit="handleLogin(event)">
         <div class="field">
           <label for="login-user">Username</label>
@@ -286,55 +140,52 @@
         </div>
         <div class="field">
           <label for="login-pass">Password</label>
-          <input id="login-pass" type="password" placeholder="Masukkan password" autocomplete="current-password" required />
+          <input id="login-pass" type="password" autocomplete="current-password" required />
         </div>
-        <button type="submit" class="btn" style="width:100%; margin-top:8px;" id="btn-login">Masuk ke Dashboard</button>
-        <div id="login-err" style="color:#fca5a5; font-size:13px; font-weight:600; margin-top:12px;"></div>
+        <button type="submit" class="btn" style="width:100%; margin-top:6px;" id="btn-login">Masuk</button>
+        <div id="login-err" style="color:var(--bad); font-size:13px; margin-top:12px;"></div>
       </form>
     </div>
   </div>
 
-  <!-- 2. ADMIN SHELL (LAPTOP) -->
+  <!-- ADMIN -->
   <div id="admin-shell">
     <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-dot">R</div>
-        <span>REEBOOTH</span>
-      </div>
-      <button class="nav-btn active" onclick="switchTab('monitor', this)">📡 Live Monitor</button>
-      <button class="nav-btn" onclick="switchTab('tokens', this)">🎟️ Token & Harga</button>
-      <button class="nav-btn" onclick="switchTab('frames', this)">🖼️ Frame 4R</button>
-      <button class="nav-btn" onclick="switchTab('finance', this)">💰 Riwayat Pendapatan</button>
-      <button class="nav-btn" onclick="switchTab('expenses', this)">🧾 Pengeluaran</button>
-      <button class="nav-btn" onclick="switchTab('storage', this)">☁️ Pengaturan Penyimpanan</button>
-      <button class="nav-btn" id="nav-users" onclick="switchTab('users', this)">👥 Role User</button>
-
+      <div class="wordmark">REEBOOTH</div>
+      <button class="nav-btn active" onclick="switchTab('monitor', this)">Live monitor</button>
+      <button class="nav-btn" onclick="switchTab('tokens', this)">Token &amp; harga</button>
+      <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
+      <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
+      <button class="nav-btn" onclick="switchTab('expenses', this)">Pengeluaran</button>
+      <button class="nav-btn" onclick="switchTab('storage', this)">Penyimpanan &amp; tampilan</button>
+      <button class="nav-btn" id="nav-users" onclick="switchTab('users', this)">Pengguna</button>
       <div class="sidebar-footer">
-        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-          Login sebagai: <strong id="lbl-user" style="color:#fff;">-</strong> (<span id="lbl-role">-</span>)
-        </div>
-        <button class="btn btn-sec btn-sm" style="width:100%;" onclick="handleLogout()">Keluar</button>
+        <div class="small muted" style="margin-bottom:8px;"><strong id="lbl-user" style="color:var(--ink);">-</strong> · <span id="lbl-role">-</span></div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="handleLogout()">Keluar</button>
       </div>
     </aside>
 
     <main class="main-area">
-      <!-- PANEL: LIVE MONITOR -->
+
+      <!-- LIVE MONITOR -->
       <section class="panel active" id="tab-monitor">
         <div class="panel-header">
-          <h2>📡 Live Monitor Sesi</h2>
-          <button class="btn btn-sec btn-sm" onclick="loadMonitor()">🔄 Refresh</button>
+          <div>
+            <h2>Live monitor</h2>
+            <div class="small muted">Diperbarui otomatis setiap 5 detik</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="loadMonitor()">Muat ulang</button>
         </div>
-        <div class="card">
+        <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Pelanggan</th>
-                  <th>WhatsApp</th>
-                  <th>Token</th>
-                  <th>Tema Berjalan</th>
-                  <th>Durasi Foto Berjalan</th>
-                  <th>File Terupload</th>
+                  <th>Tema &amp; frame</th>
+                  <th>Durasi foto</th>
+                  <th>Sisa waktu</th>
+                  <th>File</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -344,41 +195,58 @@
         </div>
       </section>
 
-      <!-- PANEL: TOKEN -->
+      <!-- TOKEN & HARGA -->
       <section class="panel" id="tab-tokens">
-        <div class="panel-header">
-          <h2>🎟️ Manajemen Token (1x Pakai)</h2>
-        </div>
-        <div class="card">
-          <h3 style="margin-bottom:14px;">Buat Token Baru</h3>
-          <div class="grid-4">
-            <div class="field"><label>Nama / Label Pelanggan</label><input id="t-label" placeholder="Contoh: Ari" /></div>
-            <div class="field"><label>Tema</label><input id="t-tema" value="Classic" /></div>
-            <div class="field"><label>Jumlah Orang</label><input id="t-people" type="number" value="1" min="1" oninput="recalcTokenPrice()" /></div>
-            <div class="field"><label>Tambah Waktu (Menit)</label><input id="t-extra-min" type="number" value="0" min="0" oninput="recalcTokenPrice()" /></div>
+        <div class="panel-header"><h2>Token &amp; harga</h2></div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-head"><h3>Tema</h3><span class="small muted">Harga dihitung per orang</span></div>
+            <div class="row" style="margin-bottom:14px;">
+              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
+              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
+              <button class="btn" onclick="addTheme()">Tambah tema</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tema</th><th>Harga per orang</th><th></th></tr></thead>
+                <tbody id="tbody-themes"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="grid-4">
-            <div class="field"><label>Harga Tema (Rp)</label><input id="t-base-price" type="number" value="15000" oninput="recalcTokenPrice()" /></div>
-            <div class="field"><label>Harga per Tambah Orang (Rp)</label><input id="t-person-price" type="number" value="15000" oninput="recalcTokenPrice()" /></div>
-            <div class="field"><label>Harga Tambah Waktu (Rp)</label><input id="t-time-price" type="number" value="5000" oninput="recalcTokenPrice()" /></div>
-            <div class="field"><label>Total Harga Pelanggan (Rp)</label><input id="t-total-price" type="number" value="15000" /></div>
+
+          <div class="card">
+            <div class="card-head"><h3>Harga tambahan</h3></div>
+            <div class="field"><label>Tambah waktu 5 menit (Rp)</label><input id="ad-time" type="number" min="0" /></div>
+            <div class="field"><label>Tambah cetak frame, per lembar (Rp)</label><input id="ad-print" type="number" min="0" /></div>
+            <button class="btn" onclick="saveAddons()">Simpan harga tambahan</button>
           </div>
-          <button class="btn" onclick="createToken()">+ Buat Token 1x Pakai</button>
         </div>
 
         <div class="card">
+          <div class="card-head"><h3>Buat token baru</h3><span class="small muted">Token berlaku sekali pakai</span></div>
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <div class="field"><label>Nama pelanggan</label><input id="t-label" placeholder="Contoh: Ari" /></div>
+              <div class="field"><label>Tema</label><select id="t-tema" onchange="recalcTokenPrice()"></select></div>
+              <div class="grid-3" style="gap:12px;">
+                <div class="field"><label>Jumlah orang</label><input id="t-people" type="number" value="1" min="1" max="20" oninput="recalcTokenPrice()" /></div>
+                <div class="field"><label>Tambah waktu (x 5 mnt)</label><input id="t-time-blocks" type="number" value="0" min="0" max="12" oninput="recalcTokenPrice()" /></div>
+                <div class="field"><label>Tambah cetak frame</label><input id="t-prints" type="number" value="0" min="0" max="20" oninput="recalcTokenPrice()" /></div>
+              </div>
+            </div>
+            <div>
+              <div class="summary" id="price-summary"></div>
+              <button class="btn" style="width:100%; margin-top:12px;" onclick="createToken()">Buat token</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>Kode Token</th>
-                  <th>Pelanggan</th>
-                  <th>Tema</th>
-                  <th>Orang / Durasi</th>
-                  <th>Harga Pelanggan</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
-                </tr>
+                <tr><th>Kode token</th><th>Pelanggan</th><th>Tema</th><th>Rincian</th><th>Harga</th><th>Status</th><th></th></tr>
               </thead>
               <tbody id="tbody-tokens"></tbody>
             </table>
@@ -386,164 +254,147 @@
         </div>
       </section>
 
-      <!-- PANEL: FRAME 4R -->
+      <!-- FRAME -->
       <section class="panel" id="tab-frames">
-        <div class="panel-header">
-          <h2>🖼️ Frame 4R (3 Kiri, 3 Kanan • Max 10 Jepretan)</h2>
-        </div>
+        <div class="panel-header"><h2>Frame 4R</h2></div>
         <div class="card">
-          <h3 style="margin-bottom:14px;">Upload Template Frame PNG (Transparan di 6 Kotak Foto)</h3>
-          <div class="grid-4">
-            <div class="field"><label>Nama Frame</label><input id="f-name" placeholder="Contoh: Pastel 4R" /></div>
-            <div class="field"><label>Tema</label><input id="f-tema" value="Pastel" /></div>
-            <div class="field"><label>Harga Tema (Rp)</label><input id="f-price" type="number" value="15000" /></div>
-            <div class="field"><label>File Frame (PNG/JPG 4R)</label><input id="f-file" type="file" accept="image/*" /></div>
+          <div class="card-head"><h3>Upload frame</h3></div>
+          <p class="muted small" style="margin-bottom:14px;">Unggah gambar frame 4R (PNG/JPG, portrait 2:3) dengan 6 kotak foto: 3 kiri dan 3 kanan. Kotak boleh putih polos atau transparan — posisinya dikenali otomatis.</p>
+          <div class="row">
+            <div class="field"><label>Nama frame</label><input id="f-name" placeholder="Contoh: Pastel 4R" /></div>
+            <div class="field"><label>Tema</label><select id="f-tema"></select></div>
+            <div class="field"><label>File frame</label><input id="f-file" type="file" accept="image/*" /></div>
+            <button class="btn" onclick="uploadFrame()">Upload frame</button>
           </div>
-          <button class="btn" onclick="uploadFrame()">+ Upload Frame 4R</button>
         </div>
-        <div class="card">
+        <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr><th>Preview</th><th>Nama</th><th>Tema</th><th>Harga</th><th>Layout</th><th>Aksi</th></tr>
-              </thead>
+              <thead><tr><th>Preview</th><th>Nama</th><th>Tema</th><th></th></tr></thead>
               <tbody id="tbody-frames"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- PANEL: RIWAYAT PENDAPATAN -->
+      <!-- PENDAPATAN -->
       <section class="panel" id="tab-finance">
         <div class="panel-header">
-          <h2>💰 Riwayat Pendapatan</h2>
-          <button class="btn btn-success" onclick="downloadRevenuePDF()">📄 Download PDF Pendapatan</button>
+          <h2>Pendapatan</h2>
+          <button class="btn btn-ghost" onclick="downloadRevenuePDF()">Unduh PDF</button>
         </div>
-        <div class="grid-4" id="rev-cards"></div>
-        <div class="card">
+        <div class="grid-4" id="rev-cards" style="margin-bottom:16px;"></div>
+        <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr><th>Tanggal</th><th>Pelanggan</th><th>Tema</th><th>Token</th><th>Harga</th></tr>
-              </thead>
+              <thead><tr><th>Tanggal</th><th>Pelanggan</th><th>Tema</th><th>Token</th><th>Harga</th></tr></thead>
               <tbody id="tbody-revenue"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- PANEL: PENGELUARAN -->
+      <!-- PENGELUARAN -->
       <section class="panel" id="tab-expenses">
         <div class="panel-header">
-          <h2>🧾 Pengeluaran & Laba Bersih Bulanan</h2>
-          <div style="display:flex; gap:10px; align-items:center;">
+          <h2>Pengeluaran &amp; laba bersih</h2>
+          <div class="row" style="flex-wrap:nowrap;">
             <input type="month" id="exp-month-filter" style="width:auto;" onchange="loadFinance()" />
-            <button class="btn btn-success" onclick="downloadExpensePDF()">📄 Download PDF Pengeluaran</button>
+            <button class="btn btn-ghost" onclick="downloadExpensePDF()">Unduh PDF</button>
           </div>
         </div>
-
-        <div class="grid-3">
-          <div class="card"><div class="stat-label">Pendapatan Bulan Dipilih</div><div class="stat-val" id="net-rev">Rp 0</div></div>
-          <div class="card"><div class="stat-label">Total Pengeluaran Bulan Dipilih</div><div class="stat-val" style="color:var(--danger);" id="net-exp">Rp 0</div></div>
-          <div class="card"><div class="stat-label">Pendapatan Bersih</div><div class="stat-val" style="color:var(--success);" id="net-profit">Rp 0</div></div>
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="card" style="margin:0;"><div class="stat-label">Pendapatan bulan dipilih</div><div class="stat-val" id="net-rev">Rp 0</div></div>
+          <div class="card" style="margin:0;"><div class="stat-label">Pengeluaran bulan dipilih</div><div class="stat-val down" id="net-exp">Rp 0</div></div>
+          <div class="card" style="margin:0;"><div class="stat-label">Pendapatan bersih</div><div class="stat-val up" id="net-profit">Rp 0</div></div>
         </div>
-
         <div class="card">
-          <h3 style="margin-bottom:14px;">Catat Pengeluaran Baru</h3>
-          <div class="grid-4">
-            <div class="field"><label>Nama Barang</label><input id="e-name" placeholder="Contoh: Kertas Foto 4R" /></div>
-            <div class="field"><label>Satuan</label><input id="e-unit" placeholder="pack / pcs / roll" value="pcs" /></div>
+          <div class="card-head"><h3>Catat pengeluaran</h3></div>
+          <div class="grid-4" style="margin-bottom:12px;">
+            <div class="field"><label>Nama barang</label><input id="e-name" placeholder="Kertas foto 4R" /></div>
+            <div class="field"><label>Satuan</label><input id="e-unit" value="pcs" /></div>
             <div class="field"><label>Harga (Rp)</label><input id="e-price" type="number" placeholder="50000" /></div>
             <div class="field"><label>Tanggal</label><input id="e-date" type="date" /></div>
           </div>
-          <div class="field"><label>Keterangan</label><input id="e-note" placeholder="Catatan tambahan (opsional)" /></div>
-          <button class="btn" onclick="addExpense()">+ Simpan Pengeluaran</button>
+          <div class="row">
+            <div class="field"><label>Keterangan (opsional)</label><input id="e-note" /></div>
+            <button class="btn" onclick="addExpense()">Simpan</button>
+          </div>
         </div>
-
-        <div class="card">
+        <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr><th>Tanggal</th><th>Barang</th><th>Satuan</th><th>Harga</th><th>Keterangan</th><th>Aksi</th></tr>
-              </thead>
+              <thead><tr><th>Tanggal</th><th>Barang</th><th>Satuan</th><th>Harga</th><th>Keterangan</th><th></th></tr></thead>
               <tbody id="tbody-expenses"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- PANEL: PENGATURAN PENYIMPANAN -->
+      <!-- PENYIMPANAN & TAMPILAN -->
       <section class="panel" id="tab-storage">
-        <div class="panel-header">
-          <h2>☁️ Pengaturan Penyimpanan & Tampilan</h2>
-        </div>
-        <div class="grid-2">
+        <div class="panel-header"><h2>Penyimpanan &amp; tampilan</h2></div>
+        <div class="grid-2" style="align-items:start;">
           <div class="card">
-            <h3 style="margin-bottom:10px;">📁 Link Google Drive Penyimpanan Foto</h3>
-            <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Tempel link folder Google Drive utama tempat semua folder & foto pelanggan akan tersimpan otomatis.</p>
-            <div class="field">
-              <label>Link Folder Google Drive</label>
-              <input id="set-drive-url" placeholder="https://drive.google.com/drive/folders/..." />
+            <div class="card-head"><h3>Folder Google Drive</h3></div>
+            <p class="muted small" style="margin-bottom:12px;">Folder utama tempat folder dan foto semua pelanggan disimpan.</p>
+            <div class="field"><label>Link folder</label><input id="set-drive-url" placeholder="https://drive.google.com/drive/folders/..." /></div>
+            <div class="row">
+              <button class="btn" onclick="saveStorageSettings()">Simpan</button>
+              <button class="btn btn-ghost" onclick="testDriveConnection()">Tes koneksi</button>
             </div>
-            <div style="display:flex; gap:10px;">
-              <button class="btn" onclick="saveStorageSettings()">💾 Simpan Pengaturan</button>
-              <button class="btn btn-sec" onclick="testDriveConnection()">🔗 Tes Koneksi Drive</button>
-            </div>
-            <div id="drive-test-msg" style="margin-top:10px; font-size:13px;"></div>
+            <div id="drive-test-msg" class="small" style="margin-top:10px;"></div>
           </div>
 
           <div class="card">
-            <h3 style="margin-bottom:10px;">📊 Kapasitas Storage Supabase (Free Plan 1 GB)</h3>
-            <div style="font-size:28px; font-weight:800;" id="sb-pct">0%</div>
+            <div class="card-head"><h3>Kapasitas Supabase</h3><span class="small muted">Free plan 1 GB</span></div>
+            <div style="font-size:24px; font-weight:600;" id="sb-pct">0%</div>
             <div class="progress-track"><div class="progress-fill" id="sb-bar"></div></div>
-            <div style="font-size:13px; color:var(--muted);" id="sb-detail">0 MB terpakai dari 1024 MB</div>
-
-            <hr style="border-color:var(--border); margin:18px 0;" />
-            <h4 style="margin-bottom:6px;">💓 Auto Keep-Alive Supabase</h4>
-            <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Mencegah Supabase Free Plan tertidur setelah 7 hari. Terakhir aktif: <strong id="lbl-keepalive">-</strong></p>
-            <button class="btn btn-sec btn-sm" onclick="pingKeepAlive()">⚡ Ping Keep-Alive Sekarang</button>
+            <div class="small muted" id="sb-detail">-</div>
+            <div style="border-top:1px solid var(--line); margin:16px 0 14px;"></div>
+            <h3 style="margin-bottom:4px;">Keep-alive</h3>
+            <p class="small muted" style="margin-bottom:10px;">Mencegah database tertidur. Terakhir aktif: <strong id="lbl-keepalive" style="color:var(--ink);">-</strong></p>
+            <button class="btn btn-ghost btn-sm" onclick="pingKeepAlive()">Ping sekarang</button>
           </div>
         </div>
 
         <div class="card">
-          <h3 style="margin-bottom:10px;">🎨 Wallpaper Aplikasi Pelanggan (REEBOOTH)</h3>
-          <div class="grid-2" style="align-items:end; margin-bottom:0;">
-            <div class="field" style="margin-bottom:0;">
-              <label>URL Wallpaper (atau upload gambar baru di kanan)</label>
-              <input id="set-wallpaper-url" placeholder="https://..." />
+          <div class="card-head"><h3>Wallpaper layar pelanggan</h3></div>
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <div class="wallpaper-preview" id="wp-preview">Belum ada wallpaper</div>
+              <div class="row">
+                <button class="btn btn-danger btn-sm" id="btn-wp-remove" onclick="removeWallpaper()" style="display:none;">Hapus wallpaper</button>
+              </div>
             </div>
-            <div style="display:flex; gap:10px;">
-              <input id="set-wallpaper-file" type="file" accept="image/*" />
-              <button class="btn" onclick="uploadWallpaper()">Upload Wallpaper</button>
+            <div>
+              <div class="field"><label>Pilih gambar (JPG, PNG, atau WebP)</label><input id="set-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewWallpaperFile()" /></div>
+              <p class="small muted" style="margin-bottom:12px;">Gambar otomatis diperkecil ke lebar maks 1920 px. Disarankan landscape 16:9.</p>
+              <button class="btn" id="btn-wp-upload" onclick="uploadWallpaper()">Upload wallpaper</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- PANEL: ROLE USER (OWNER ONLY) -->
+      <!-- PENGGUNA -->
       <section class="panel" id="tab-users">
-        <div class="panel-header">
-          <h2>👥 Manajemen Role User</h2>
-        </div>
+        <div class="panel-header"><h2>Pengguna</h2></div>
         <div class="card">
-          <h3 style="margin-bottom:12px;">Tambah Operator Baru</h3>
-          <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Operator mendapat semua akses kecuali membuat user baru dan melihat laporan pendapatan bulanan/tahunan (hanya bisa melihat pendapatan per hari).</p>
-          <div class="grid-3">
-            <div class="field"><label>Username</label><input id="u-name" placeholder="Contoh: kasir1" /></div>
+          <div class="card-head"><h3>Tambah pengguna</h3></div>
+          <p class="muted small" style="margin-bottom:12px;">Operator memiliki semua akses kecuali menambah pengguna dan melihat pendapatan mingguan, bulanan, dan tahunan.</p>
+          <div class="row">
+            <div class="field"><label>Username</label><input id="u-name" placeholder="kasir1" /></div>
             <div class="field"><label>Password</label><input id="u-pass" type="password" placeholder="Minimal 4 karakter" /></div>
-            <div class="field"><label>Role</label>
-              <select id="u-role">
-                <option value="operator">Operator</option>
-                <option value="owner">Owner</option>
-              </select>
+            <div class="field"><label>Peran</label>
+              <select id="u-role"><option value="operator">Operator</option><option value="owner">Owner</option></select>
             </div>
+            <button class="btn" onclick="createUser()">Tambah</button>
           </div>
-          <button class="btn" onclick="createUser()">+ Tambah User</button>
         </div>
-        <div class="card">
+        <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Username</th><th>Peran</th><th>Status</th><th></th></tr></thead>
               <tbody id="tbody-users"></tbody>
             </table>
           </div>
@@ -552,82 +403,101 @@
     </main>
   </div>
 
-  <!-- MODAL EDIT TOKEN -->
+  <!-- MODAL: EDIT TOKEN -->
   <div class="modal-backdrop" id="modal-token">
     <div class="modal-box">
-      <h3 style="margin-bottom:16px;">Edit Harga & Detail Token</h3>
+      <h3>Ubah token</h3>
       <input type="hidden" id="et-id" />
-      <div class="field"><label>Nama Pelanggan</label><input id="et-label" /></div>
-      <div class="field"><label>Tema</label><input id="et-tema" /></div>
-      <div class="grid-2" style="margin-bottom:0;">
-        <div class="field"><label>Harga Tema (Rp)</label><input id="et-base" type="number" /></div>
-        <div class="field"><label>Harga Tambah Orang (Rp)</label><input id="et-person" type="number" /></div>
-      </div>
-      <div class="grid-2" style="margin-bottom:0;">
-        <div class="field"><label>Harga Tambah Waktu (Rp)</label><input id="et-time" type="number" /></div>
-        <div class="field"><label>Total Harga Pelanggan (Rp)</label><input id="et-total" type="number" /></div>
-      </div>
-      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
-        <button class="btn btn-sec" onclick="closeEditToken()">Batal</button>
-        <button class="btn" onclick="saveEditToken()">Simpan Perubahan</button>
+      <div class="field"><label>Nama pelanggan</label><input id="et-label" /></div>
+      <div class="field"><label>Total harga (Rp)</label><input id="et-total" type="number" min="0" /></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-token')">Batal</button>
+        <button class="btn" onclick="saveEditToken()">Simpan</button>
       </div>
     </div>
   </div>
+
+  <!-- MODAL: EDIT TEMA -->
+  <div class="modal-backdrop" id="modal-theme">
+    <div class="modal-box">
+      <h3>Ubah tema</h3>
+      <input type="hidden" id="eth-id" />
+      <div class="field"><label>Nama tema</label><input id="eth-name" /></div>
+      <div class="field"><label>Harga per orang (Rp)</label><input id="eth-price" type="number" min="0" /></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-theme')">Batal</button>
+        <button class="btn" onclick="saveEditTheme()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
 
   <script>
     let authToken = localStorage.getItem('rb_admin_token') || '';
     let currentUser = null;
     let financeData = null;
     let monitorTimer = null;
+    let monitorPoll = null;
+    let themes = [];
+    let addons = { time_price: 10000, print_price: 10000, time_minutes: 5 };
+    let serverOffset = 0; // selisih jam server dan jam browser
 
+    const $ = (id) => document.getElementById(id);
     const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    let toastTimer;
+    function toast(msg, isErr = false) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'show' + (isErr ? ' err' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.className = ''; }, 3200);
+    }
+    function closeModal(id) { $(id).classList.remove('open'); }
 
     async function api(url, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
       if (authToken) headers.Authorization = 'Bearer ' + authToken;
       const res = await fetch(url, { ...opts, headers });
-      const json = await res.json();
-      if (res.status === 401) {
-        showLogin();
-        throw new Error(json.error || 'Sesi berakhir');
-      }
+      const text = await res.text();
+      let json;
+      try { json = text ? JSON.parse(text) : {}; } catch { throw new Error(res.status === 413 ? 'File terlalu besar untuk dikirim ke server' : (text.slice(0, 120) || `Server error (${res.status})`)); }
+      if (res.status === 401) { showLogin(); throw new Error(json.error || 'Sesi berakhir'); }
       if (!json.ok) throw new Error(json.error || 'Terjadi kesalahan');
       return json;
     }
 
     function showLogin() {
-      document.getElementById('login-screen').style.display = 'flex';
-      document.getElementById('admin-shell').style.display = 'none';
-      clearInterval(monitorTimer);
+      $('login-screen').style.display = 'flex';
+      $('admin-shell').style.display = 'none';
+      clearInterval(monitorTimer); clearInterval(monitorPoll);
     }
 
     function showAdmin() {
-      document.getElementById('login-screen').style.display = 'none';
-      document.getElementById('admin-shell').style.display = 'grid';
-      document.getElementById('lbl-user').textContent = currentUser.username;
-      document.getElementById('lbl-role').textContent = currentUser.role.toUpperCase();
-      document.getElementById('nav-users').style.display = currentUser.role === 'owner' ? 'flex' : 'none';
-
+      $('login-screen').style.display = 'none';
+      $('admin-shell').style.display = 'grid';
+      $('lbl-user').textContent = currentUser.username;
+      $('lbl-role').textContent = currentUser.role === 'owner' ? 'Owner' : 'Operator';
+      $('nav-users').style.display = currentUser.role === 'owner' ? 'block' : 'none';
       const now = new Date();
-      document.getElementById('exp-month-filter').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      document.getElementById('e-date').value = now.toISOString().slice(0, 10);
-
+      $('exp-month-filter').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      $('e-date').value = now.toISOString().slice(0, 10);
       loadMonitor();
-      clearInterval(monitorTimer);
-      monitorTimer = setInterval(renderMonitorLiveDurations, 1000);
+      clearInterval(monitorTimer); clearInterval(monitorPoll);
+      monitorTimer = setInterval(renderMonitor, 1000);   // hitung mundur & durasi berjalan tiap detik
+      monitorPoll = setInterval(() => { if ($('tab-monitor').classList.contains('active')) loadMonitor(); }, 5000);
     }
 
     async function handleLogin(e) {
       e.preventDefault();
-      const username = document.getElementById('login-user').value.trim();
-      const password = document.getElementById('login-pass').value;
-      const errEl = document.getElementById('login-err');
+      const errEl = $('login-err');
       errEl.textContent = '';
       try {
         const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password }),
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: $('login-user').value.trim(), password: $('login-pass').value }),
         });
         const json = await res.json();
         if (!json.ok) { errEl.textContent = json.error; return; }
@@ -635,9 +505,7 @@
         localStorage.setItem('rb_admin_token', authToken);
         currentUser = json.user;
         showAdmin();
-      } catch (err) {
-        errEl.textContent = 'Gagal login: ' + err.message;
-      }
+      } catch (err) { errEl.textContent = 'Gagal login: ' + err.message; }
     }
 
     async function handleLogout() {
@@ -651,394 +519,443 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-
-      if (name === 'monitor') loadMonitor();
-      if (name === 'tokens') loadTokens();
-      if (name === 'frames') loadFrames();
-      if (name === 'finance' || name === 'expenses') loadFinance();
-      if (name === 'storage') loadSettings();
-      if (name === 'users') loadUsers();
+      $('tab-' + name).classList.add('active');
+      const run = { monitor: loadMonitor, tokens: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers }[name];
+      if (run) run().catch(e => toast(e.message, true));
     }
 
-    /* LIVE MONITOR */
+    /* ================= LIVE MONITOR ================= */
     let lastSessions = [];
     async function loadMonitor() {
       try {
         const data = await api('/api/admin/monitor');
         lastSessions = data.sessions || [];
-        renderMonitorLiveDurations();
+        if (data.server_time) serverOffset = new Date(data.server_time).getTime() - Date.now();
+        renderMonitor();
       } catch (e) { console.error(e); }
     }
 
-    function renderMonitorLiveDurations() {
-      const tb = document.getElementById('tbody-monitor');
-      if (!tb) return;
-      tb.innerHTML = lastSessions.map(s => {
-        let durText = 'Belum mulai foto';
-        if (s.photo_started_at && s.status === 'active') {
-          const sec = Math.max(0, Math.floor((Date.now() - new Date(s.photo_started_at).getTime()) / 1000));
-          const m = Math.floor(sec / 60);
-          const sc = sec % 60;
-          durText = `<strong style="color:#6ee7b7;">${m} mnt ${sc} dtk</strong>`;
-        } else if (s.status === 'done' && s.photo_started_at && s.finished_at) {
-          const sec = Math.max(0, Math.floor((new Date(s.finished_at) - new Date(s.photo_started_at)) / 1000));
-          durText = `Selesai (${Math.floor(sec / 60)} mnt ${sec % 60} dtk)`;
-        }
-        const badge = s.status === 'active'
-          ? '<span class="badge b-active">Berjalan</span>'
-          : '<span class="badge b-info">Selesai</span>';
-        return `<tr>
-          <td><strong>${s.customer_name || s.token_label || '-'}</strong></td>
-          <td>${s.customer_whatsapp || '-'}</td>
-          <td><code>${s.token_code || '-'}</code></td>
-          <td>${s.tema || '-'} ${s.frame_name ? `(${s.frame_name})` : ''}</td>
-          <td>${durText}</td>
-          <td>${s.files_uploaded || 0} file</td>
-          <td>${badge}</td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="7" style="color:var(--muted);">Belum ada sesi</td></tr>';
+    const fmtClock = (ms) => {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+
+    function sessionView(s, now) {
+      const ends = new Date(s.ends_at).getTime();
+      const ps = s.photo_started_at ? new Date(s.photo_started_at).getTime() : null;
+      if (s.status === 'done') {
+        const fin = new Date(s.finished_at || s.last_seen || s.ends_at).getTime();
+        return { badge: '<span class="badge b-info">Selesai</span>', photoMs: ps ? fin - ps : null, remainMs: null, running: false };
+      }
+      if (now >= ends) {
+        return { badge: '<span class="badge b-warn">Waktu habis</span>', photoMs: ps ? ends - ps : null, remainMs: 0, running: false };
+      }
+      return { badge: '<span class="badge b-active">Berjalan</span>', photoMs: ps ? now - ps : null, remainMs: ends - now, running: true };
     }
 
-    /* TOKENS */
-    function recalcTokenPrice() {
-      const ppl = Math.max(1, Number(document.getElementById('t-people').value || 1));
-      const extraMin = Math.max(0, Number(document.getElementById('t-extra-min').value || 0));
-      const base = Number(document.getElementById('t-base-price').value || 0);
-      const perPerson = Number(document.getElementById('t-person-price').value || 0);
-      const extraTime = Number(document.getElementById('t-time-price').value || 0);
-      const total = base + (ppl - 1) * perPerson + (extraMin > 0 ? extraTime : 0);
-      document.getElementById('t-total-price').value = total;
+    function renderMonitor() {
+      const tb = $('tbody-monitor');
+      if (!tb) return;
+      const now = Date.now() + serverOffset;
+      tb.innerHTML = lastSessions.map(s => {
+        const v = sessionView(s, now);
+        const photo = v.photoMs === null
+          ? '<span class="timer idle">Belum mulai</span>'
+          : `<span class="timer">${fmtClock(v.photoMs)}</span>`;
+        let remain;
+        if (v.remainMs === null) remain = '<span class="timer idle">-</span>';
+        else remain = `<span class="timer ${v.remainMs <= 60000 ? 'low' : ''}">${fmtClock(v.remainMs)}</span>`;
+        const extra = [];
+        if (s.people_count > 1) extra.push(`${s.people_count} orang`);
+        if (s.extra_prints > 0) extra.push(`+${s.extra_prints} cetak`);
+        return `<tr>
+          <td><strong>${esc(s.customer_name || s.token_label || '-')}</strong>
+            <div class="small muted">${esc(s.customer_whatsapp || '')} <code>${esc(s.token_code || '')}</code></div></td>
+          <td>${esc(s.tema || '-')}${s.frame_name ? `<div class="small muted">${esc(s.frame_name)}</div>` : ''}${extra.length ? `<div class="small muted">${esc(extra.join(', '))}</div>` : ''}</td>
+          <td>${photo}</td>
+          <td>${remain}</td>
+          <td class="num">${Number(s.files_uploaded || 0)}</td>
+          <td>${v.badge}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">Belum ada sesi</td></tr>';
     }
+
+    /* ================= TOKEN & HARGA ================= */
+    async function loadThemes() {
+      const data = await api('/api/admin/themes');
+      themes = data.themes || [];
+      addons = data.addons || addons;
+      $('ad-time').value = addons.time_price;
+      $('ad-print').value = addons.print_price;
+      renderThemes();
+      fillThemeSelects();
+    }
+
+    function renderThemes() {
+      $('tbody-themes').innerHTML = themes.map(t => `
+        <tr>
+          <td><strong>${esc(t.name)}</strong></td>
+          <td class="num">${rp(t.price_per_person)}</td>
+          <td><div class="actions" style="justify-content:flex-end;">
+            <button class="btn btn-ghost btn-sm" onclick="openEditTheme('${t.id}')">Ubah</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTheme('${t.id}')">Hapus</button>
+          </div></td>
+        </tr>`).join('') || '<tr><td colspan="3" class="empty">Belum ada tema. Tambahkan tema pertama di atas.</td></tr>';
+    }
+
+    function fillThemeSelects() {
+      ['t-tema', 'f-tema'].forEach(id => {
+        const sel = $(id);
+        const prev = sel.value;
+        sel.innerHTML = themes.map(t => `<option value="${esc(t.name)}">${esc(t.name)}${id === 't-tema' ? ' — ' + rp(t.price_per_person) + '/orang' : ''}</option>`).join('')
+          || '<option value="">(buat tema dulu)</option>';
+        if (prev && themes.some(t => t.name === prev)) sel.value = prev;
+      });
+      recalcTokenPrice();
+    }
+
+    async function addTheme() {
+      try {
+        await api('/api/admin/themes', { method: 'POST', body: JSON.stringify({ name: $('th-name').value, price_per_person: $('th-price').value }) });
+        $('th-name').value = ''; $('th-price').value = '';
+        await loadThemes();
+        toast('Tema ditambahkan');
+      } catch (e) { toast(e.message, true); }
+    }
+    function openEditTheme(id) {
+      const t = themes.find(x => x.id === id);
+      if (!t) return;
+      $('eth-id').value = t.id; $('eth-name').value = t.name; $('eth-price').value = t.price_per_person;
+      $('modal-theme').classList.add('open');
+    }
+    async function saveEditTheme() {
+      try {
+        await api('/api/admin/themes', { method: 'PATCH', body: JSON.stringify({ id: $('eth-id').value, name: $('eth-name').value, price_per_person: $('eth-price').value }) });
+        closeModal('modal-theme');
+        await loadThemes();
+        toast('Tema diperbarui');
+      } catch (e) { toast(e.message, true); }
+    }
+    async function deleteTheme(id) {
+      if (!confirm('Hapus tema ini? Frame dan token lama tidak ikut terhapus.')) return;
+      try { await api('/api/admin/themes?id=' + id, { method: 'DELETE' }); await loadThemes(); toast('Tema dihapus'); }
+      catch (e) { toast(e.message, true); }
+    }
+    async function saveAddons() {
+      try {
+        await api('/api/admin/themes', { method: 'POST', body: JSON.stringify({ action: 'save_addons', time_price: $('ad-time').value, print_price: $('ad-print').value }) });
+        await loadThemes();
+        toast('Harga tambahan disimpan');
+      } catch (e) { toast(e.message, true); }
+    }
+
+    function recalcTokenPrice() {
+      const th = themes.find(t => t.name === $('t-tema').value);
+      const people = Math.min(20, Math.max(1, Number($('t-people').value || 1)));
+      const blocks = Math.min(12, Math.max(0, Number($('t-time-blocks').value || 0)));
+      const prints = Math.min(20, Math.max(0, Number($('t-prints').value || 0)));
+      const per = th ? Number(th.price_per_person) : 0;
+      const lines = [`<div class="line"><span>${people} orang × ${rp(per)}</span><span>${rp(people * per)}</span></div>`];
+      if (blocks) lines.push(`<div class="line"><span>Tambah waktu ${blocks * addons.time_minutes} menit</span><span>${rp(blocks * addons.time_price)}</span></div>`);
+      if (prints) lines.push(`<div class="line"><span>Tambah cetak ${prints} lembar</span><span>${rp(prints * addons.print_price)}</span></div>`);
+      const total = people * per + blocks * addons.time_price + prints * addons.print_price;
+      lines.push(`<div class="line muted small"><span>Durasi sesi</span><span>${10 + blocks * addons.time_minutes} menit</span></div>`);
+      lines.push(`<div class="line total"><span>Total</span><span>${rp(total)}</span></div>`);
+      $('price-summary').innerHTML = lines.join('');
+    }
+
+    async function loadTokensTab() { await loadThemes(); await loadTokens(); }
 
     async function loadTokens() {
       const data = await api('/api/admin/tokens');
-      const tb = document.getElementById('tbody-tokens');
-      tb.innerHTML = (data.tokens || []).map(t => {
+      $('tbody-tokens').innerHTML = (data.tokens || []).map(t => {
         const hangus = !t.active || t.used_count >= t.max_uses;
+        const bits = [`${t.people_count} orang`, `${t.duration_minutes} mnt`];
+        if (t.extra_prints > 0) bits.push(`+${t.extra_prints} cetak`);
         return `<tr>
-          <td><strong><code>${t.code}</code></strong></td>
-          <td>${t.label || '-'}</td>
-          <td>${t.tema || 'Classic'}</td>
-          <td>${t.people_count} org • ${t.duration_minutes} mnt</td>
-          <td><strong>${rp(t.price)}</strong></td>
-          <td>${hangus ? '<span class="badge b-hangus">Hangus (Terpakai)</span>' : '<span class="badge b-active">Aktif</span>'}</td>
-          <td style="display:flex; gap:6px;">
-            <button class="btn btn-sec btn-sm" onclick='openEditToken(${JSON.stringify(t)})'>Edit</button>
+          <td><code>${esc(t.code)}</code></td>
+          <td>${esc(t.label || '-')}</td>
+          <td>${esc(t.tema || 'Classic')}</td>
+          <td class="small muted">${esc(bits.join(', '))}</td>
+          <td class="num"><strong>${rp(t.price)}</strong></td>
+          <td>${hangus ? '<span class="badge b-hangus">Terpakai</span>' : '<span class="badge b-active">Aktif</span>'}</td>
+          <td><div class="actions" style="justify-content:flex-end;">
+            <button class="btn btn-ghost btn-sm" onclick="copyText('${esc(t.code)}')">Salin</button>
+            <button class="btn btn-ghost btn-sm" onclick='openEditToken(${JSON.stringify({ id: t.id, label: t.label, price: t.price }).replace(/'/g, "&#39;")})'>Ubah</button>
             <button class="btn btn-danger btn-sm" onclick="deleteToken('${t.id}')">Hapus</button>
-          </td>
+          </div></td>
         </tr>`;
-      }).join('');
+      }).join('') || '<tr><td colspan="7" class="empty">Belum ada token</td></tr>';
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => toast('Kode disalin: ' + text), () => toast('Gagal menyalin', true));
     }
 
     async function createToken() {
-      await api('/api/admin/tokens', {
-        method: 'POST',
-        body: JSON.stringify({
-          label: document.getElementById('t-label').value,
-          tema: document.getElementById('t-tema').value,
-          people_count: document.getElementById('t-people').value,
-          extra_minutes: document.getElementById('t-extra-min').value,
-          base_price: document.getElementById('t-base-price').value,
-          extra_person_price: document.getElementById('t-person-price').value,
-          extra_time_price: document.getElementById('t-time-price').value,
-          price: document.getElementById('t-total-price').value,
-        }),
-      });
-      document.getElementById('t-label').value = '';
-      loadTokens();
+      try {
+        const res = await api('/api/admin/tokens', {
+          method: 'POST',
+          body: JSON.stringify({
+            label: $('t-label').value,
+            tema: $('t-tema').value,
+            people_count: $('t-people').value,
+            extra_time_blocks: $('t-time-blocks').value,
+            extra_prints: $('t-prints').value,
+          }),
+        });
+        $('t-label').value = ''; $('t-people').value = 1; $('t-time-blocks').value = 0; $('t-prints').value = 0;
+        recalcTokenPrice();
+        await loadTokens();
+        toast('Token dibuat: ' + res.token.code);
+      } catch (e) { toast(e.message, true); }
     }
 
     function openEditToken(t) {
-      document.getElementById('et-id').value = t.id;
-      document.getElementById('et-label').value = t.label || '';
-      document.getElementById('et-tema').value = t.tema || 'Classic';
-      document.getElementById('et-base').value = t.base_price ?? 15000;
-      document.getElementById('et-person').value = t.extra_person_price ?? 15000;
-      document.getElementById('et-time').value = t.extra_time_price ?? 5000;
-      document.getElementById('et-total').value = t.price ?? 15000;
-      document.getElementById('modal-token').classList.add('open');
+      $('et-id').value = t.id; $('et-label').value = t.label || ''; $('et-total').value = t.price ?? 0;
+      $('modal-token').classList.add('open');
     }
-    function closeEditToken() { document.getElementById('modal-token').classList.remove('open'); }
     async function saveEditToken() {
-      await api('/api/admin/tokens', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          id: document.getElementById('et-id').value,
-          label: document.getElementById('et-label').value,
-          tema: document.getElementById('et-tema').value,
-          base_price: document.getElementById('et-base').value,
-          extra_person_price: document.getElementById('et-person').value,
-          extra_time_price: document.getElementById('et-time').value,
-          price: document.getElementById('et-total').value,
-        }),
-      });
-      closeEditToken();
-      loadTokens();
+      try {
+        await api('/api/admin/tokens', { method: 'PATCH', body: JSON.stringify({ id: $('et-id').value, label: $('et-label').value, price: $('et-total').value }) });
+        closeModal('modal-token');
+        await loadTokens();
+        toast('Token diperbarui');
+      } catch (e) { toast(e.message, true); }
     }
     async function deleteToken(id) {
       if (!confirm('Hapus token ini?')) return;
-      await api('/api/admin/tokens?id=' + id, { method: 'DELETE' });
-      loadTokens();
+      try { await api('/api/admin/tokens?id=' + id, { method: 'DELETE' }); await loadTokens(); }
+      catch (e) { toast(e.message, true); }
     }
 
-    /* FRAMES 4R */
-    function fileToBase64(file) {
-      return new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(file);
-      });
-    }
+    /* ================= FRAME ================= */
+    const fileToBase64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+
+    async function loadFramesTab() { await loadThemes(); await loadFrames(); }
     async function loadFrames() {
       const data = await api('/api/admin/frames');
-      document.getElementById('tbody-frames').innerHTML = (data.frames || []).map(f => `
+      $('tbody-frames').innerHTML = (data.frames || []).map(f => `
         <tr>
-          <td><img src="${f.image_url}" style="height:64px; border-radius:6px; background:#fff;" /></td>
-          <td><strong>${f.name}</strong></td>
-          <td>${f.tema}</td>
-          <td>${rp(f.price)}</td>
-          <td>4R (${f.cols}x${f.rows} = 6 kotak • ${f.shots} jepretan)</td>
-          <td><button class="btn btn-danger btn-sm" onclick="deleteFrame('${f.id}')">Hapus</button></td>
-        </tr>
-      `).join('');
+          <td><img src="${esc(f.image_url)}" alt="" style="height:72px; border-radius:4px; border:1px solid var(--line); background:#fff;" /></td>
+          <td><strong>${esc(f.name)}</strong></td>
+          <td>${esc(f.tema)}</td>
+          <td><div class="actions" style="justify-content:flex-end;"><button class="btn btn-danger btn-sm" onclick="deleteFrame('${f.id}')">Hapus</button></div></td>
+        </tr>`).join('') || '<tr><td colspan="4" class="empty">Belum ada frame</td></tr>';
     }
     async function uploadFrame() {
-      const file = document.getElementById('f-file').files[0];
-      if (!file) return alert('Pilih file gambar frame dulu!');
-      const image_data = await fileToBase64(file);
-      await api('/api/admin/frames', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: document.getElementById('f-name').value || 'Frame 4R',
-          tema: document.getElementById('f-tema').value || 'Classic',
-          price: document.getElementById('f-price').value || 15000,
-          image_data,
-        }),
-      });
-      document.getElementById('f-name').value = '';
-      document.getElementById('f-file').value = '';
-      loadFrames();
+      try {
+        const file = $('f-file').files[0];
+        if (!file) return toast('Pilih file frame dulu', true);
+        if (!$('f-tema').value) return toast('Buat tema dulu di panel Token & harga', true);
+        if (file.size > 3 * 1024 * 1024) return toast('Ukuran frame maksimal 3 MB', true);
+        const image_data = await fileToBase64(file);
+        await api('/api/admin/frames', { method: 'POST', body: JSON.stringify({ name: $('f-name').value || 'Frame 4R', tema: $('f-tema').value, image_data }) });
+        $('f-name').value = ''; $('f-file').value = '';
+        await loadFrames();
+        toast('Frame diupload');
+      } catch (e) { toast(e.message, true); }
     }
     async function deleteFrame(id) {
       if (!confirm('Hapus frame ini?')) return;
-      await api('/api/admin/frames?id=' + id, { method: 'DELETE' });
-      loadFrames();
+      try { await api('/api/admin/frames?id=' + id, { method: 'DELETE' }); await loadFrames(); }
+      catch (e) { toast(e.message, true); }
     }
 
-    /* FINANCE & EXPENSES */
+    /* ================= KEUANGAN ================= */
     async function loadFinance() {
-      const month = document.getElementById('exp-month-filter').value;
-      const data = await api('/api/admin/finance?month=' + encodeURIComponent(month));
+      const data = await api('/api/admin/finance?month=' + encodeURIComponent($('exp-month-filter').value));
       financeData = data;
-
       const s = data.summary;
-      const cards = [
-        { title: 'Pendapatan 1 Hari', val: s.day.total, g: s.day.growth },
-      ];
-      if (s.week) cards.push({ title: 'Pendapatan 1 Minggu', val: s.week.total, g: s.week.growth });
-      if (s.month) cards.push({ title: 'Pendapatan 1 Bulan', val: s.month.total, g: s.month.growth });
-      if (s.year) cards.push({ title: 'Pendapatan 1 Tahun', val: s.year.total, g: s.year.growth });
-
-      document.getElementById('rev-cards').innerHTML = cards.map(c => `
-        <div class="card" style="margin-bottom:0;">
+      const cards = [{ title: 'Hari ini', val: s.day.total, g: s.day.growth }];
+      if (s.week) cards.push({ title: 'Minggu ini', val: s.week.total, g: s.week.growth });
+      if (s.month) cards.push({ title: 'Bulan ini', val: s.month.total, g: s.month.growth });
+      if (s.year) cards.push({ title: 'Tahun ini', val: s.year.total, g: s.year.growth });
+      $('rev-cards').innerHTML = cards.map(c => `
+        <div class="card" style="margin:0;">
           <div class="stat-label">${c.title}</div>
           <div class="stat-val">${rp(c.val)}</div>
-          <div class="stat-growth ${c.g >= 0 ? 'up' : 'down'}">${c.g >= 0 ? '▲' : '▼'} ${Math.abs(c.g)}% dibanding periode lalu</div>
-        </div>
-      `).join('');
-
-      document.getElementById('tbody-revenue').innerHTML = (data.sessions || []).map(x => `
-        <tr>
-          <td>${new Date(x.started_at).toLocaleString('id-ID')}</td>
-          <td>${x.customer_name || x.token_label || '-'}</td>
-          <td>${x.tema || '-'}</td>
-          <td><code>${x.token_code || '-'}</code></td>
-          <td><strong>${rp(x.price)}</strong></td>
-        </tr>
-      `).join('');
-
+          <div class="small ${c.g >= 0 ? 'up' : 'down'}">${c.g >= 0 ? '+' : '-'}${Math.abs(c.g)}% dari periode lalu</div>
+        </div>`).join('');
+      $('tbody-revenue').innerHTML = (data.sessions || []).map(x => `
+        <tr><td>${new Date(x.started_at).toLocaleString('id-ID')}</td><td>${esc(x.customer_name || x.token_label || '-')}</td><td>${esc(x.tema || '-')}</td><td><code>${esc(x.token_code || '-')}</code></td><td class="num"><strong>${rp(x.price)}</strong></td></tr>`
+      ).join('') || '<tr><td colspan="5" class="empty">Belum ada pendapatan</td></tr>';
       const mr = data.monthly_report;
-      document.getElementById('net-rev').textContent = rp(mr.revenue);
-      document.getElementById('net-exp').textContent = rp(mr.expense);
-      document.getElementById('net-profit').textContent = rp(mr.net_profit);
-
-      document.getElementById('tbody-expenses').innerHTML = (data.expenses || []).map(e => `
-        <tr>
-          <td>${e.expense_date}</td>
-          <td><strong>${e.item_name}</strong></td>
-          <td>${e.unit}</td>
-          <td>${rp(e.price)}</td>
-          <td>${e.note || '-'}</td>
-          <td><button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">Hapus</button></td>
-        </tr>
-      `).join('');
+      $('net-rev').textContent = rp(mr.revenue);
+      $('net-exp').textContent = rp(mr.expense);
+      $('net-profit').textContent = rp(mr.net_profit);
+      $('tbody-expenses').innerHTML = (data.expenses || []).map(e => `
+        <tr><td>${esc(e.expense_date)}</td><td><strong>${esc(e.item_name)}</strong></td><td>${esc(e.unit)}</td><td class="num">${rp(e.price)}</td><td>${esc(e.note || '-')}</td>
+        <td><div class="actions" style="justify-content:flex-end;"><button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">Hapus</button></div></td></tr>`
+      ).join('') || '<tr><td colspan="6" class="empty">Belum ada pengeluaran</td></tr>';
     }
 
     async function addExpense() {
-      await api('/api/admin/finance', {
-        method: 'POST',
-        body: JSON.stringify({
-          item_name: document.getElementById('e-name').value,
-          unit: document.getElementById('e-unit').value,
-          price: document.getElementById('e-price').value,
-          expense_date: document.getElementById('e-date').value,
-          note: document.getElementById('e-note').value,
-        }),
-      });
-      document.getElementById('e-name').value = '';
-      document.getElementById('e-price').value = '';
-      document.getElementById('e-note').value = '';
-      loadFinance();
+      try {
+        await api('/api/admin/finance', { method: 'POST', body: JSON.stringify({ item_name: $('e-name').value, unit: $('e-unit').value, price: $('e-price').value, expense_date: $('e-date').value, note: $('e-note').value }) });
+        $('e-name').value = ''; $('e-price').value = ''; $('e-note').value = '';
+        await loadFinance();
+        toast('Pengeluaran disimpan');
+      } catch (e) { toast(e.message, true); }
     }
     async function deleteExpense(id) {
-      await api('/api/admin/finance?id=' + id, { method: 'DELETE' });
-      loadFinance();
+      try { await api('/api/admin/finance?id=' + id, { method: 'DELETE' }); await loadFinance(); }
+      catch (e) { toast(e.message, true); }
     }
 
     function downloadRevenuePDF() {
       if (!financeData) return;
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
-      doc.setFontSize(16);
-      doc.text('Laporan Riwayat Pendapatan REEBOOTH', 14, 18);
-      doc.setFontSize(10);
-      doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')} (${currentUser.role})`, 14, 25);
-
-      const rows = (financeData.sessions || []).map(s => [
-        new Date(s.started_at).toLocaleString('id-ID'),
-        s.customer_name || s.token_label || '-',
-        s.tema || '-',
-        s.token_code || '-',
-        rp(s.price),
-      ]);
+      doc.setFontSize(16); doc.text('Laporan Pendapatan REEBOOTH', 14, 18);
+      doc.setFontSize(10); doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')} (${currentUser.role})`, 14, 25);
+      const rows = (financeData.sessions || []).map(s => [new Date(s.started_at).toLocaleString('id-ID'), s.customer_name || s.token_label || '-', s.tema || '-', s.token_code || '-', rp(s.price)]);
       doc.autoTable({ startY: 32, head: [['Tanggal', 'Pelanggan', 'Tema', 'Token', 'Harga']], body: rows });
       doc.save(`REEBOOTH_Pendapatan_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
-
     function downloadExpensePDF() {
       if (!financeData) return;
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
       const mr = financeData.monthly_report;
-      doc.setFontSize(16);
-      doc.text(`Laporan Pengeluaran & Laba Bersih (${mr.month})`, 14, 18);
-      doc.setFontSize(11);
-      doc.text(`Pendapatan: ${rp(mr.revenue)} | Pengeluaran: ${rp(mr.expense)} | Bersih: ${rp(mr.net_profit)}`, 14, 26);
-
-      const rows = (financeData.expenses || []).map(e => [
-        e.expense_date, e.item_name, e.unit, rp(e.price), e.note || '-'
-      ]);
+      doc.setFontSize(16); doc.text(`Pengeluaran & Laba Bersih (${mr.month})`, 14, 18);
+      doc.setFontSize(11); doc.text(`Pendapatan: ${rp(mr.revenue)} | Pengeluaran: ${rp(mr.expense)} | Bersih: ${rp(mr.net_profit)}`, 14, 26);
+      const rows = (financeData.expenses || []).map(e => [e.expense_date, e.item_name, e.unit, rp(e.price), e.note || '-']);
       doc.autoTable({ startY: 34, head: [['Tanggal', 'Barang', 'Satuan', 'Harga', 'Keterangan']], body: rows });
       doc.save(`REEBOOTH_Pengeluaran_${mr.month}.pdf`);
     }
 
-    /* STORAGE & SETTINGS */
+    /* ================= PENYIMPANAN & WALLPAPER ================= */
+    function showWallpaper(url) {
+      const box = $('wp-preview');
+      if (url) { box.style.backgroundImage = `url("${url}")`; box.textContent = ''; $('btn-wp-remove').style.display = 'inline-flex'; }
+      else { box.style.backgroundImage = ''; box.textContent = 'Belum ada wallpaper'; $('btn-wp-remove').style.display = 'none'; }
+    }
+
     async function loadSettings() {
       const data = await api('/api/admin/settings');
-      document.getElementById('set-drive-url').value = data.settings.drive_root_folder_url || '';
-      document.getElementById('set-wallpaper-url').value = data.settings.wallpaper_url || '';
-      document.getElementById('lbl-keepalive').textContent = data.settings.last_keepalive
-        ? new Date(data.settings.last_keepalive).toLocaleString('id-ID') : '-';
-
+      $('set-drive-url').value = data.settings.drive_root_folder_url || '';
+      showWallpaper(data.settings.wallpaper_url || '');
+      $('lbl-keepalive').textContent = data.settings.last_keepalive ? new Date(data.settings.last_keepalive).toLocaleString('id-ID') : '-';
       const st = data.storage || { used_bytes: 0, quota_bytes: 1073741824, percent: 0 };
-      document.getElementById('sb-pct').textContent = `${st.percent}%`;
-      document.getElementById('sb-bar').style.width = `${Math.min(100, st.percent)}%`;
-      document.getElementById('sb-detail').textContent =
-        `${(st.used_bytes / (1024 * 1024)).toFixed(2)} MB terpakai dari ${(st.quota_bytes / (1024 * 1024)).toFixed(0)} MB (${st.file_count} file)`;
+      $('sb-pct').textContent = `${st.percent}%`;
+      $('sb-bar').style.width = `${Math.min(100, st.percent)}%`;
+      $('sb-detail').textContent = `${(st.used_bytes / 1048576).toFixed(2)} MB dari ${(st.quota_bytes / 1048576).toFixed(0)} MB (${st.file_count || 0} file)`;
     }
 
     async function saveStorageSettings() {
-      await api('/api/admin/settings', {
-        method: 'POST',
-        body: JSON.stringify({
-          drive_root_folder_url: document.getElementById('set-drive-url').value,
-          wallpaper_url: document.getElementById('set-wallpaper-url').value,
-        }),
-      });
-      alert('Pengaturan penyimpanan berhasil disimpan!');
-      loadSettings();
+      try {
+        await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ drive_root_folder_url: $('set-drive-url').value }) });
+        toast('Pengaturan disimpan');
+        await loadSettings();
+      } catch (e) { toast(e.message, true); }
     }
 
     async function testDriveConnection() {
-      const msg = document.getElementById('drive-test-msg');
-      msg.textContent = 'Menguji koneksi Google Drive...';
+      const msg = $('drive-test-msg');
+      msg.className = 'small muted'; msg.textContent = 'Menguji koneksi...';
       try {
-        const res = await api('/api/admin/settings', {
-          method: 'POST',
-          body: JSON.stringify({ action: 'test_drive', drive_url: document.getElementById('set-drive-url').value }),
-        });
-        msg.innerHTML = `<span style="color:var(--success);">✅ Terhubung ke folder: <strong>${res.folderName}</strong></span>`;
-      } catch (e) {
-        msg.innerHTML = `<span style="color:var(--danger);">❌ Gagal: ${e.message}</span>`;
-      }
+        const res = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ action: 'test_drive', drive_url: $('set-drive-url').value }) });
+        msg.className = 'small up'; msg.textContent = 'Terhubung ke folder: ' + res.folderName;
+      } catch (e) { msg.className = 'small down'; msg.textContent = 'Gagal: ' + e.message; }
+    }
+
+    function previewWallpaperFile() {
+      const file = $('set-wallpaper-file').files[0];
+      if (!file) return;
+      const box = $('wp-preview');
+      box.style.backgroundImage = `url("${URL.createObjectURL(file)}")`;
+      box.textContent = '';
+    }
+
+    function compressWallpaper(file, maxW = 1920, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibuka. Gunakan JPG, PNG, atau WebP (HEIC tidak didukung).')); };
+        img.onload = () => {
+          let w = img.naturalWidth, h = img.naturalHeight;
+          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = url;
+      });
     }
 
     async function uploadWallpaper() {
-      const file = document.getElementById('set-wallpaper-file').files[0];
-      if (!file) return alert('Pilih gambar wallpaper dulu!');
-      const image_data = await fileToBase64(file);
-      const res = await api('/api/admin/settings', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'upload_wallpaper', image_data }),
-      });
-      document.getElementById('set-wallpaper-url').value = res.wallpaper_url;
-      alert('Wallpaper REEBOOTH berhasil diperbarui!');
-      loadSettings();
+      const btn = $('btn-wp-upload');
+      const file = $('set-wallpaper-file').files[0];
+      if (!file) return toast('Pilih gambar wallpaper dulu', true);
+      btn.disabled = true; btn.textContent = 'Mengupload...';
+      try {
+        const image_data = await compressWallpaper(file);
+        const res = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ action: 'upload_wallpaper', image_data }) });
+        $('set-wallpaper-file').value = '';
+        showWallpaper(res.wallpaper_url);
+        toast('Wallpaper diperbarui');
+      } catch (e) {
+        toast('Gagal upload wallpaper: ' + e.message, true);
+        loadSettings().catch(() => {});
+      } finally { btn.disabled = false; btn.textContent = 'Upload wallpaper'; }
+    }
+
+    async function removeWallpaper() {
+      if (!confirm('Hapus wallpaper dan kembali ke tampilan polos?')) return;
+      try {
+        await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ action: 'remove_wallpaper' }) });
+        showWallpaper('');
+        toast('Wallpaper dihapus');
+      } catch (e) { toast(e.message, true); }
     }
 
     async function pingKeepAlive() {
-      const res = await fetch('/api/keepalive');
-      const j = await res.json();
-      alert(j.ok ? '✅ Supabase Keep-Alive berhasil!' : '❌ Gagal: ' + j.error);
-      loadSettings();
+      try {
+        const res = await fetch('/api/keepalive');
+        const j = await res.json();
+        toast(j.ok ? 'Keep-alive berhasil' : 'Gagal: ' + j.error, !j.ok);
+        loadSettings();
+      } catch (e) { toast(e.message, true); }
     }
 
-    /* ROLE USERS (OWNER ONLY) */
+    /* ================= PENGGUNA ================= */
     async function loadUsers() {
       const data = await api('/api/admin/users');
-      document.getElementById('tbody-users').innerHTML = (data.users || []).map(u => `
-        <tr>
-          <td><strong>${u.username}</strong></td>
-          <td><span class="badge b-info">${u.role.toUpperCase()}</span></td>
-          <td>${u.active ? '<span class="badge b-active">Aktif</span>' : '<span class="badge b-hangus">Nonaktif</span>'}</td>
-          <td>
-            ${u.username === 'owner' ? '<span style="color:var(--muted);">Default Owner</span>' :
-              `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Hapus</button>`}
-          </td>
-        </tr>
-      `).join('');
+      $('tbody-users').innerHTML = (data.users || []).map(u => `
+        <tr><td><strong>${esc(u.username)}</strong></td>
+        <td><span class="badge b-info">${u.role === 'owner' ? 'Owner' : 'Operator'}</span></td>
+        <td>${u.active ? '<span class="badge b-active">Aktif</span>' : '<span class="badge b-hangus">Nonaktif</span>'}</td>
+        <td><div class="actions" style="justify-content:flex-end;">${u.username === 'owner' ? '<span class="muted small">Owner utama</span>' : `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Hapus</button>`}</div></td></tr>`
+      ).join('');
     }
     async function createUser() {
-      await api('/api/admin/users', {
-        method: 'POST',
-        body: JSON.stringify({
-          username: document.getElementById('u-name').value,
-          password: document.getElementById('u-pass').value,
-          role: document.getElementById('u-role').value,
-        }),
-      });
-      document.getElementById('u-name').value = '';
-      document.getElementById('u-pass').value = '';
-      loadUsers();
+      try {
+        await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('u-name').value, password: $('u-pass').value, role: $('u-role').value }) });
+        $('u-name').value = ''; $('u-pass').value = '';
+        await loadUsers();
+        toast('Pengguna ditambahkan');
+      } catch (e) { toast(e.message, true); }
     }
     async function deleteUser(id) {
-      if (!confirm('Hapus user ini?')) return;
-      await api('/api/admin/users?id=' + id, { method: 'DELETE' });
-      loadUsers();
+      if (!confirm('Hapus pengguna ini?')) return;
+      try { await api('/api/admin/users?id=' + id, { method: 'DELETE' }); await loadUsers(); }
+      catch (e) { toast(e.message, true); }
     }
 
-    // Cek sesi saat load
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); }));
+
     (async function init() {
       if (!authToken) return showLogin();
       try {
         const res = await api('/api/auth/me');
         currentUser = res.user;
         showAdmin();
-      } catch {
-        showLogin();
-      }
+      } catch { showLogin(); }
     })();
   </script>
 </body>

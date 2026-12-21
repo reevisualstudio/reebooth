@@ -17,13 +17,15 @@ module.exports = async function handler(req, res) {
       const existing = await sbFetch(`app_users?username=eq.${encodeURIComponent(cleanUser)}&limit=1`);
       let user = existing && existing[0];
 
-      if (!user && cleanUser === 'owner' && cleanPass === 'ahmadanshori27') {
+      // Password owner awal diambil dari env OWNER_PASSWORD (fallback lama dipertahankan agar tidak terkunci).
+      const seedPass = process.env.OWNER_PASSWORD || 'ahmadanshori27';
+      if (!user && cleanUser === 'owner' && cleanPass === seedPass) {
         const inserted = await sbFetch('app_users', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: {
             username: 'owner',
-            password_hash: hashPassword('ahmadanshori27'),
+            password_hash: hashPassword(seedPass),
             role: 'owner',
             active: true,
           },

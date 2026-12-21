@@ -8,6 +8,15 @@ create table if not exists settings (
   updated_at timestamptz not null default now()
 );
 
+-- 1b. Tema & harga per orang (dikelola dari Admin > Token & Harga)
+create table if not exists themes (
+  id uuid primary key default gen_random_uuid(),
+  name text unique not null,
+  price_per_person int not null default 15000 check (price_per_person >= 0),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 -- 2. Pengguna Admin & Operator
 create table if not exists app_users (
   id uuid primary key default gen_random_uuid(),
@@ -100,6 +109,27 @@ create index if not exists sessions_status_idx on sessions(status);
 create index if not exists frames_active_sort_idx on frames(active, sort);
 create index if not exists expenses_date_idx on expenses(expense_date desc);
 
+-- Migrasi aman jika sebelumnya sudah pernah menjalankan supabase.sql versi lama
+alter table settings add column if not exists updated_at timestamptz not null default now();
+alter table tokens add column if not exists tema text not null default 'Classic';
+alter table tokens add column if not exists people_count int not null default 1;
+alter table tokens add column if not exists extra_minutes int not null default 0;
+alter table tokens add column if not exists base_price int not null default 15000;
+alter table tokens add column if not exists extra_person_price int not null default 15000;
+alter table tokens add column if not exists extra_time_price int not null default 5000;
+alter table tokens add column if not exists extra_prints int not null default 0;
+alter table tokens add column if not exists extra_print_price int not null default 10000;
+alter table sessions add column if not exists people_count int not null default 1;
+alter table sessions add column if not exists extra_minutes int not null default 0;
+alter table sessions add column if not exists extra_prints int not null default 0;
+alter table frames add column if not exists tema text not null default 'Classic';
+alter table frames add column if not exists price int not null default 15000;
+alter table sessions add column if not exists customer_name text;
+alter table sessions add column if not exists customer_whatsapp text;
+alter table sessions add column if not exists frame_id uuid references frames(id) on delete set null;
+alter table sessions add column if not exists tema text;
+alter table sessions add column if not exists photo_started_at timestamptz;
+
 -- Keamanan RLS: hanya server (service_role key) yang boleh akses
 alter table settings  enable row level security;
 alter table app_users enable row level security;
@@ -107,6 +137,7 @@ alter table tokens    enable row level security;
 alter table frames    enable row level security;
 alter table sessions  enable row level security;
 alter table expenses  enable row level security;
+alter table themes    enable row level security;
 
 -- Bucket publik untuk frame & wallpaper (BUKAN foto pelanggan)
 insert into storage.buckets (id, name, public)
@@ -120,8 +151,14 @@ insert into settings (key, value) values
   ('drive_root_folder_id', ''),
   ('drive_root_folder_url', ''),
   ('wallpaper_url', ''),
+  ('addon_time_price', '10000'),   -- tambah waktu 5 menit
+  ('addon_print_price', '10000'),  -- tambah cetak frame per lembar
   ('last_keepalive', now()::text)
 on conflict (key) do nothing;
+
+-- Tema awal (ubah / tambah lewat panel Admin)
+insert into themes (name, price_per_person) values ('Classic', 15000)
+on conflict (name) do nothing;
 
 -- RPC atomik untuk validasi & pemakaian token 1x pakai
 create or replace function redeem_token(p_code text)
