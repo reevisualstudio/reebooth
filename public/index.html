@@ -158,13 +158,54 @@
     .btn-start:disabled{opacity:1;background:#e5e7f5;color:#6b7090;box-shadow:none;font-size:17px;cursor:not-allowed;}
     .btn-start:not(:disabled){animation:startPulse 1.4s ease-in-out infinite;}
     @keyframes startPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(99,102,241,.55);}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(99,102,241,0);}}
+    /* ===== HOME SCREEN ===== */
+    #view-home{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:transparent;}
+    #view-home.active{display:flex;}
+    body.home-mode .topbar,body.home-mode .stepper{display:none;}
+    body.home-mode #wallpaper-overlay{background:transparent;}
+    .h-box{position:relative;z-index:3;padding:20px;animation:cardIn 1s both;}
+    .h-welcome{font-size:clamp(20px,3.2vw,38px);font-weight:500;letter-spacing:.35em;text-transform:uppercase;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45);animation:wel 1.6s cubic-bezier(.22,1,.36,1) both;}
+    @keyframes wel{from{opacity:0;letter-spacing:1em;filter:blur(10px);}to{opacity:1;letter-spacing:.35em;filter:none;}}
+    .h-title{margin:18px 0 6px;font-size:clamp(44px,10vw,150px);font-weight:800;line-height:1.05;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .06em;animation:hue 9s linear infinite;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35));}
+    .h-title .w{display:inline-flex;margin:0 .12em;}
+    .h-title .l{display:inline-block;color:#fff;background:linear-gradient(135deg,#fff 0%,#fbcfe8 40%,#c7d2fe 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;opacity:0;animation:letIn 1s cubic-bezier(.34,1.56,.64,1) forwards,wave 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*.09s + .5s),calc(var(--i)*.14s + 1.7s);}
+    @keyframes letIn{from{opacity:0;transform:translateY(80px) scale(.4) rotate(-12deg);filter:blur(14px);}to{opacity:1;transform:none;filter:none;}}
+    @keyframes wave{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-.14em) scale(1.06);}}
+    @keyframes hue{from{filter:drop-shadow(0 8px 24px rgba(0,0,0,.35)) hue-rotate(0);}to{filter:drop-shadow(0 8px 24px rgba(0,0,0,.35)) hue-rotate(360deg);}}
+    .h-line{width:0;height:4px;margin:10px auto 34px;border-radius:9px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:grow 1.4s 1.6s cubic-bezier(.22,1,.36,1) forwards;}
+    @keyframes grow{to{width:min(420px,60vw);}}
+    .h-start{position:relative;overflow:hidden;border:none;cursor:pointer;padding:22px 88px;border-radius:99px;font:800 clamp(20px,2.4vw,30px) inherit;font-family:inherit;letter-spacing:.3em;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 12px 40px rgba(236,72,153,.5);opacity:0;animation:cardIn .9s 2s forwards,startPulse 1.6s 3s ease-in-out infinite;transition:transform .2s;}
+    .h-start:hover{transform:scale(1.08);} .h-start:active{transform:scale(.95);}
+    .h-start::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:sweep 2.6s 3s infinite;}
+    @keyframes sweep{to{left:140%;}}
+    .h-hint{margin-top:22px;color:#fff;font-size:15px;letter-spacing:.08em;text-shadow:0 2px 12px rgba(0,0,0,.5);opacity:0;animation:cardIn 1s 2.6s forwards;}
+    .h-rings{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;}
+    .h-rings i{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.55);width:30vmin;height:30vmin;animation:ring 6s ease-out infinite;}
+    .h-rings i:nth-child(2){animation-delay:2s;} .h-rings i:nth-child(3){animation-delay:4s;}
+    @keyframes ring{from{transform:scale(.4);opacity:.9;}to{transform:scale(4.2);opacity:0;}}
+    .h-float b{position:absolute;font-size:clamp(26px,4vw,52px);opacity:.85;animation:drift 9s ease-in-out infinite alternate;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));}
+    .h-float b:nth-child(1){left:8%;top:18%;} .h-float b:nth-child(2){right:10%;top:14%;animation-delay:-2s;} .h-float b:nth-child(3){left:14%;bottom:16%;animation-delay:-4s;}
+    .h-float b:nth-child(4){right:12%;bottom:18%;animation-delay:-6s;} .h-float b:nth-child(5){left:46%;top:8%;animation-delay:-3s;} .h-float b:nth-child(6){right:36%;bottom:8%;animation-delay:-5s;}
+    @keyframes drift{from{transform:translate(0,0) rotate(-10deg);}to{transform:translate(30px,-40px) rotate(14deg);}}
   </style>
 </head>
-<body class="no-wallpaper">
+<body class="no-wallpaper home-mode">
   <div id="wallpaper-bg"></div>
   <div id="wallpaper-overlay"></div>
 
   <div class="app-shell">
+    <section id="view-home" class="active">
+      <div class="h-rings"><i></i><i></i><i></i></div>
+      <div class="h-float"><b>📸</b><b>✨</b><b>💖</b><b>🎞️</b><b>⭐</b><b>🎀</b></div>
+      <div class="h-box">
+        <div class="h-welcome">Selamat datang</div>
+        <h1 class="h-title" id="h-title" aria-label="REE STUDIO BOOTH"></h1>
+        <div class="h-line"></div>
+        <button class="h-start" onclick="showStep(1)"><span>MULAI</span></button>
+        <div class="h-hint">Sentuh tombol untuk memulai sesi foto</div>
+      </div>
+    </section>
+
     <header class="topbar">
       <div class="brand">REEBOOTH</div>
       <div class="pills">
@@ -182,7 +223,7 @@
     </div>
 
     <!-- 1. TOKEN -->
-    <section class="card active" id="view-token">
+    <section class="card" id="view-token">
       <div class="hero-center">
         <h1>Selamat datang</h1>
         <p>Masukkan kode token dari kasir untuk memulai sesi foto.</p>
@@ -525,6 +566,8 @@
     function showStep(n) {
       ['view-token', 'view-customer', 'view-frame', 'view-shoot', 'view-pick', 'view-finish']
         .forEach((id, idx) => { const el = $(id); if (el) el.classList.toggle('active', idx === n - 1); });
+      const hv = $('view-home'); if (hv) hv.classList.toggle('active', n === 0);
+      document.body.classList.toggle('home-mode', n === 0);
       const cur = { 1: 1, 3: 2, 4: 3, 5: 4, 6: 4 }[n] || 1;
       for (let i = 1; i <= 4; i++) {
         const el = $('st-' + i);
@@ -939,6 +982,14 @@
       a.click();
     }
 
+    (function buildTitle() {
+      const t = $('h-title'); let i = 0;
+      'REE STUDIO BOOTH'.split(' ').forEach(word => {
+        const w = document.createElement('span'); w.className = 'w';
+        [...word].forEach(ch => { const l = document.createElement('span'); l.className = 'l'; l.textContent = ch; l.style.setProperty('--i', i++); w.appendChild(l); });
+        t.appendChild(w);
+      });
+    })();
     $('token-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleRedeem(); });
     loadConfig();
   </script>
