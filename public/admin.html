@@ -156,8 +156,8 @@
     .spin{display:inline-block;width:15px;height:15px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spn .8s linear infinite;vertical-align:-2px;margin-right:6px;} @keyframes spn{to{transform:rotate(360deg);}}
     .ok-icon{background:#d1fae5;color:#10b981;animation:pop .5s cubic-bezier(.34,1.56,.64,1);}
     .tok-code{margin:12px auto 4px;padding:14px 18px;border-radius:12px;background:#eef0ff;font:700 28px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#4f46e5;user-select:all;}
-      .logo-login{display:block;height:34px;margin:0 auto 26px;}
-    .logo-side{display:block;height:22px;width:auto;align-self:flex-start;margin:0 10px 22px;}
+      .logo-login{display:block;height:24px;margin:0 auto 26px;}
+    .logo-side{display:block;height:15px;width:auto;align-self:flex-start;margin:0 10px 22px;}
     @media (max-width:860px){.logo-side{flex-basis:100%;object-fit:contain;object-position:left;margin-bottom:8px;}}
   </style>
 </head>
@@ -190,6 +190,7 @@
       <button class="nav-btn" onclick="switchTab('tokens', this)">Tema &amp; harga</button>
       <button class="nav-btn" onclick="switchTab('newtheme', this)">Tambah tema</button>
       <button class="nav-btn" onclick="switchTab('newtoken', this)">Buat token</button>
+      <button class="nav-btn" onclick="switchTab('prints', this)">Tambah cetak</button>
       <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
       <button class="nav-btn" onclick="switchTab('expenses', this)">Pengeluaran</button>
@@ -263,9 +264,18 @@
             <div class="row" style="margin-bottom:14px;">
               <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
               <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
+              <div class="field"><label>Durasi (menit)</label><input id="th-duration" type="number" min="1" max="120" value="10" /></div>
               <button class="btn" onclick="addTheme()">Tambah tema</button>
             </div>
         </div>
+      </section>
+
+      <section class="panel" id="tab-prints">
+        <div class="panel-header"><h2>Tambah cetak</h2></div>
+        <div class="card" style="padding:8px;"><div class="table-wrap"><table>
+          <thead><tr><th>Selesai</th><th>Pelanggan</th><th>Tambah cetak</th><th>Harga token</th><th>Biaya cetak</th><th>Total</th></tr></thead>
+          <tbody id="tbody-prints"></tbody>
+        </table></div></div>
       </section>
 
       <section class="panel" id="tab-newtoken">
@@ -471,6 +481,7 @@
       <input type="hidden" id="eth-id" />
       <div class="field"><label>Nama tema</label><input id="eth-name" /></div>
       <div class="field"><label>Harga per orang (Rp)</label><input id="eth-price" type="number" min="0" /></div>
+      <div class="field"><label>Durasi (menit)</label><input id="eth-duration" type="number" min="1" max="120" /></div>
       <div class="modal-actions">
         <button class="btn btn-ghost" onclick="closeModal('modal-theme')">Batal</button>
         <button class="btn" onclick="saveEditTheme()">Simpan</button>
@@ -592,9 +603,27 @@
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       $('tab-' + name).classList.add('active');
-      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers }[name];
+      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers, prints: loadPrints }[name];
       if (run) run().catch(e => toast(e.message, true));
     }
+
+    /* ================= TAMBAH CETAK ================= */
+    async function loadPrints() {
+      const data = await api('/api/admin/prints');
+      $('tbody-prints').innerHTML = (data.sessions || []).map(s => {
+        const n = Number(s.extra_prints || 0);
+        const extra = n * Number(s.extra_print_price ?? data.print_price);
+        return `<tr>
+          <td class="small">${s.finished_at ? new Date(s.finished_at).toLocaleString('id-ID') : '-'}</td>
+          <td><strong>${esc(s.customer_name || s.token_label || '-')}</strong><div class="small muted">${esc(s.customer_whatsapp || '')} <code>${esc(s.token_code || '')}</code></div></td>
+          <td>${n ? `<span class="badge b-warn">Ya, ${n} lembar</span>` : '<span class="badge b-info">Tidak</span>'}</td>
+          <td class="num">${rp(Number(s.price || 0) - extra)}</td>
+          <td class="num">${rp(extra)}</td>
+          <td class="num"><strong>${rp(s.price)}</strong></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">Belum ada sesi selesai</td></tr>';
+    }
+    setInterval(() => { if ($('tab-prints').classList.contains('active')) loadPrints().catch(() => {}); }, 10000);
 
     /* ================= LIVE MONITOR ================= */
     let lastSessions = [];
@@ -681,7 +710,7 @@
       $('tbody-themes').innerHTML = themes.map(t => `
         <tr>
           <td><strong>${esc(t.name)}</strong></td>
-          <td class="num">${rp(t.price_per_person)}</td>
+          <td class="num">${rp(t.price_per_person)} <span class="small muted">· ${t.duration_minutes || 10} menit</span></td>
           <td><div class="actions" style="justify-content:flex-end;">
             <button class="btn btn-ghost btn-sm" onclick="openEditTheme('${t.id}')">Ubah</button>
             <button class="btn btn-danger btn-sm" onclick="deleteTheme('${t.id}')">Hapus</button>
@@ -702,8 +731,8 @@
 
     async function addTheme() {
       try {
-        await api('/api/admin/themes', { method: 'POST', body: JSON.stringify({ name: $('th-name').value, price_per_person: $('th-price').value }) });
-        $('th-name').value = ''; $('th-price').value = '';
+        await api('/api/admin/themes', { method: 'POST', body: JSON.stringify({ name: $('th-name').value, price_per_person: $('th-price').value, duration_minutes: $('th-duration').value }) });
+        $('th-name').value = ''; $('th-price').value = ''; $('th-duration').value = 10;
         await loadThemes();
         toast('Tema ditambahkan');
       } catch (e) { toast(e.message, true); }
@@ -711,12 +740,12 @@
     function openEditTheme(id) {
       const t = themes.find(x => x.id === id);
       if (!t) return;
-      $('eth-id').value = t.id; $('eth-name').value = t.name; $('eth-price').value = t.price_per_person;
+      $('eth-id').value = t.id; $('eth-name').value = t.name; $('eth-price').value = t.price_per_person; $('eth-duration').value = t.duration_minutes || 10;
       $('modal-theme').classList.add('open');
     }
     async function saveEditTheme() {
       try {
-        await api('/api/admin/themes', { method: 'PATCH', body: JSON.stringify({ id: $('eth-id').value, name: $('eth-name').value, price_per_person: $('eth-price').value }) });
+        await api('/api/admin/themes', { method: 'PATCH', body: JSON.stringify({ id: $('eth-id').value, name: $('eth-name').value, price_per_person: $('eth-price').value, duration_minutes: $('eth-duration').value }) });
         closeModal('modal-theme');
         await loadThemes();
         toast('Tema diperbarui');
@@ -743,7 +772,7 @@
       const lines = [`<div class="line"><span>${people} orang × ${rp(per)}</span><span>${rp(people * per)}</span></div>`];
       if (blocks) lines.push(`<div class="line"><span>Tambah waktu ${blocks * addons.time_minutes} menit</span><span>${rp(blocks * addons.time_price)}</span></div>`);
       const total = people * per + blocks * addons.time_price;
-      lines.push(`<div class="line muted small"><span>Durasi sesi</span><span>${10 + blocks * addons.time_minutes} menit</span></div>`);
+      lines.push(`<div class="line muted small"><span>Durasi sesi</span><span>${Number((th && th.duration_minutes) || 10) + blocks * addons.time_minutes} menit</span></div>`);
       lines.push(`<div class="line total"><span>Total</span><span>${rp(total)}</span></div>`);
       $('price-summary').innerHTML = lines.join('');
     }
