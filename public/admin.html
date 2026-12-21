@@ -190,7 +190,6 @@
       <button class="nav-btn" onclick="switchTab('tokens', this)">Tema &amp; harga</button>
       <button class="nav-btn" onclick="switchTab('newtheme', this)">Tambah tema</button>
       <button class="nav-btn" onclick="switchTab('newtoken', this)">Buat token</button>
-      <button class="nav-btn" onclick="switchTab('prints', this)">Tambah cetak</button>
       <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
       <button class="nav-btn" onclick="switchTab('expenses', this)">Pengeluaran</button>
@@ -224,6 +223,7 @@
                   <th>Sisa waktu</th>
                   <th>File</th>
                   <th>Status</th>
+                  <th>Tambah cetak</th>
                 </tr>
               </thead>
               <tbody id="tbody-monitor"></tbody>
@@ -268,14 +268,6 @@
               <button class="btn" onclick="addTheme()">Tambah tema</button>
             </div>
         </div>
-      </section>
-
-      <section class="panel" id="tab-prints">
-        <div class="panel-header"><h2>Tambah cetak</h2></div>
-        <div class="card" style="padding:8px;"><div class="table-wrap"><table>
-          <thead><tr><th>Selesai</th><th>Pelanggan</th><th>Tambah cetak</th><th>Harga token</th><th>Biaya cetak</th><th>Total</th></tr></thead>
-          <tbody id="tbody-prints"></tbody>
-        </table></div></div>
       </section>
 
       <section class="panel" id="tab-newtoken">
@@ -603,27 +595,9 @@
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       $('tab-' + name).classList.add('active');
-      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers, prints: loadPrints }[name];
+      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers }[name];
       if (run) run().catch(e => toast(e.message, true));
     }
-
-    /* ================= TAMBAH CETAK ================= */
-    async function loadPrints() {
-      const data = await api('/api/admin/prints');
-      $('tbody-prints').innerHTML = (data.sessions || []).map(s => {
-        const n = Number(s.extra_prints || 0);
-        const extra = n * Number(s.extra_print_price ?? data.print_price);
-        return `<tr>
-          <td class="small">${s.finished_at ? new Date(s.finished_at).toLocaleString('id-ID') : '-'}</td>
-          <td><strong>${esc(s.customer_name || s.token_label || '-')}</strong><div class="small muted">${esc(s.customer_whatsapp || '')} <code>${esc(s.token_code || '')}</code></div></td>
-          <td>${n ? `<span class="badge b-warn">Ya, ${n} lembar</span>` : '<span class="badge b-info">Tidak</span>'}</td>
-          <td class="num">${rp(Number(s.price || 0) - extra)}</td>
-          <td class="num">${rp(extra)}</td>
-          <td class="num"><strong>${rp(s.price)}</strong></td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="6" class="empty">Belum ada sesi selesai</td></tr>';
-    }
-    setInterval(() => { if ($('tab-prints').classList.contains('active')) loadPrints().catch(() => {}); }, 10000);
 
     /* ================= LIVE MONITOR ================= */
     let lastSessions = [];
@@ -668,7 +642,10 @@
         else remain = `<span class="timer ${v.remainMs <= 60000 ? 'low' : ''}">${fmtClock(v.remainMs)}</span>`;
         const extra = [];
         if (s.people_count > 1) extra.push(`${s.people_count} orang`);
-        if (s.extra_prints > 0) extra.push(`+${s.extra_prints} cetak`);
+        const n = Number(s.extra_prints || 0);
+        const cetak = n > 0
+          ? `<span class="badge b-warn">Ya, ${n} lembar</span><div class="small muted">+${rp(n * Number(s.extra_print_price || 10000))} · total ${rp(s.price)}</div>`
+          : s.status === 'done' ? '<span class="badge b-info">Tidak</span>' : '<span class="muted small">Belum dipilih</span>';
         return `<tr>
           <td><strong>${esc(s.customer_name || s.token_label || '-')}</strong>
             <div class="small muted">${esc(s.customer_whatsapp || '')} <code>${esc(s.token_code || '')}</code></div></td>
@@ -677,9 +654,10 @@
           <td>${remain}</td>
           <td class="num">${Number(s.files_uploaded || 0)}</td>
           <td>${v.badge}</td>
+          <td>${cetak}</td>
         </tr>`;
       });
-      if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Belum ada sesi</td></tr>'; return; }
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Belum ada sesi</td></tr>'; return; }
       if (tb.children.length !== rows.length || tb.querySelector('.empty')) {
         tb.innerHTML = rows.join('');
         Array.from(tb.children).forEach((tr, i) => { tr._h = rows[i]; });

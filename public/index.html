@@ -211,6 +211,13 @@
     body .topbar{background:#fff;}
     body #view-token{max-width:none;width:100%;background:rgba(255,255,255,.35);}
     #view-token .hero-center, #view-token .form-group{max-width:760px;}
+    /* Tombol jepret dibuat besar & jelas */
+    #btn-capture, #btn-auto-shoot{height:auto;min-height:72px;flex:1 1 280px;font-size:22px;font-weight:700;border-radius:16px;border:3px solid #fff;color:#fff;box-shadow:0 10px 24px rgba(35,38,74,.35);}
+    body #btn-capture{background:linear-gradient(135deg,#6366f1,#ec4899);}
+    body #btn-auto-shoot{background:#f97316;}
+    #btn-capture:disabled, #btn-auto-shoot:disabled{opacity:.5;}
+    #btn-retake, #btn-to-pick{min-height:64px;flex:1 1 240px;font-size:19px;font-weight:700;}
+    body #btn-to-pick{background:#16a34a;color:#fff;}
   </style>
 </head>
 <body class="no-wallpaper home-mode">
@@ -287,10 +294,10 @@
             <div class="flash-fx" id="flash-fx"></div>
           </div>
           <div class="cam-controls">
-            <button class="btn" id="btn-capture" onclick="captureWithCountdown()">Ambil foto (<span id="shot-count">0</span>/10)</button>
-            <button class="btn btn-secondary" id="btn-auto-shoot" onclick="autoShootRemaining()">Jepret otomatis</button>
-            <button class="btn btn-secondary" id="btn-retake" disabled onclick="openRetake()">🔄 Retake foto</button>
-            <button class="btn btn-secondary" id="btn-to-pick" disabled onclick="goToPickStep()">Lanjut edit foto</button>
+            <button class="btn" id="btn-capture" onclick="captureWithCountdown()">📸 Ambil foto (<span id="shot-count">0</span>/10)</button>
+            <button class="btn btn-secondary" id="btn-auto-shoot" onclick="autoShootRemaining()">⏱️ Jepret otomatis</button>
+            <button class="btn btn-secondary" id="btn-retake" style="display:none" onclick="openRetake()">🔄 Retake foto</button>
+            <button class="btn btn-secondary" id="btn-to-pick" style="display:none" onclick="goToPickStep()">Lanjut edit foto</button>
             <div class="zoom-group" id="zoom-group">
               <button class="on" data-z="1" onclick="setZoom(1)">1x</button>
               <button data-z="1.5" onclick="setZoom(1.5)">1.5x</button>
@@ -298,7 +305,7 @@
             </div>
           </div>
           <div class="rt-banner" id="rt-banner"></div>
-          <p class="sub" style="margin-top:10px;">Garis putus-putus menunjukkan bagian yang masuk ke kotak frame. Ambil minimal 6 foto, maksimal 10.</p>
+          <p class="sub" style="margin-top:10px;">Garis putus-putus menunjukkan bagian yang masuk ke kotak frame. Ambil 10 foto. Tombol Retake dan Edit muncul setelah selesai.</p>
           <div class="shots-strip" id="shots-thumbs"></div>
         </div>
         <aside class="preview-col">
@@ -683,6 +690,7 @@
         const diff = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
         el.textContent = `Sisa ${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
         el.classList.toggle('low', diff <= 60);
+        if (diff === 0) updateShootButtons();
       };
       tick();
       state.timerInterval = setInterval(tick, 1000);
@@ -860,12 +868,25 @@
       $('btn-auto-shoot').disabled = false;
     }
 
+    // Retake & Edit muncul setelah 10 foto (atau waktu habis dengan minimal 6 foto)
+    function updateShootButtons() {
+      const c = state.shots.length;
+      const timeUp = state.session && Date.now() >= new Date(state.session.ends_at).getTime();
+      const retaking = state.retakeIndex != null;
+      const done = !retaking && (c >= 10 || (timeUp && c >= 6));
+      const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+      show('btn-capture', !done);
+      show('btn-auto-shoot', !done && !retaking);
+      show('btn-retake', done);
+      show('btn-to-pick', done);
+      $('btn-retake').disabled = false;
+      $('btn-to-pick').disabled = false;
+    }
     function renderShots() {
       const c = state.shots.length;
       $('shot-count').textContent = c;
       $('btn-capture').disabled = c >= 10 && state.retakeIndex == null;
-      $('btn-retake').disabled = c < 1;
-      $('btn-to-pick').disabled = c < 6;
+      updateShootButtons();
       const wrap = $('shots-thumbs');
       wrap.innerHTML = '';
       state.shots.forEach((src, i) => {
@@ -881,6 +902,7 @@
     /* ================= RETAKE ================= */
     state.retakeIndex = null; let rtSel = null;
     function setRtBanner() {
+      updateShootButtons();
       const b = $('rt-banner');
       b.classList.toggle('on', state.retakeIndex != null);
       if (state.retakeIndex != null) b.textContent = `Mengulang foto nomor ${state.retakeIndex + 1}. Tekan "Ambil foto" untuk mengganti.`;
