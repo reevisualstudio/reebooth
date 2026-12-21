@@ -86,6 +86,7 @@ module.exports = async function handler(req, res) {
         const p = await sbFetch('settings?key=eq.addon_print_price&limit=1');
         const unit = Number((p && p[0] && p[0].value) || 10000);
         updateBody.extra_prints = n;
+        updateBody.extra_print_price = unit;
         updateBody.price = Math.max(0, Number(sess.price || 0) + (n - Number(sess.extra_prints || 0)) * unit);
       }
 

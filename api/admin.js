@@ -54,6 +54,14 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, sessions, server_time: new Date().toISOString() });
     }
 
+    if (route === 'prints') {
+      const [sessions, addons] = await Promise.all([
+        sbFetch('sessions?status=eq.done&order=finished_at.desc&limit=100'),
+        getAddonPrices(),
+      ]);
+      return res.status(200).json({ ok: true, sessions, print_price: addons.print_price });
+    }
+
     if (route === 'users') {
       if (req.method === 'GET') {
         const users = await sbFetch('app_users?select=id,username,role,active,created_at&order=created_at.asc');
@@ -132,7 +140,7 @@ module.exports = async function handler(req, res) {
             price,
             max_uses: 1,
             created_by: `${user.username} (${user.role === 'owner' ? 'Owner' : 'Admin'})`,
-            duration_minutes: BASE_DURATION_MINUTES + extraMinutes,
+            duration_minutes: Number(theme.duration_minutes || BASE_DURATION_MINUTES) + extraMinutes,
             active: true,
           },
         });
@@ -196,7 +204,7 @@ module.exports = async function handler(req, res) {
           const created = await sbFetch('themes', {
             method: 'POST',
             headers: { Prefer: 'return=representation' },
-            body: { name, price_per_person: Math.round(price), active: true },
+            body: { name, price_per_person: Math.round(price), duration_minutes: clampInt(b.duration_minutes || BASE_DURATION_MINUTES, 1, 120), active: true },
           });
           return res.status(201).json({ ok: true, theme: created[0] });
         } catch (e) {
@@ -222,6 +230,7 @@ module.exports = async function handler(req, res) {
           if (!Number.isFinite(p) || p < 0) return res.status(400).json({ ok: false, error: 'Harga per orang tidak valid' });
           updateBody.price_per_person = Math.round(p);
         }
+        if (b.duration_minutes !== undefined) updateBody.duration_minutes = clampInt(b.duration_minutes, 1, 120);
         try {
           const updated = await sbFetch(`themes?id=eq.${encodeURIComponent(b.id)}`, {
             method: 'PATCH',
