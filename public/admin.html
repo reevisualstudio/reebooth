@@ -123,6 +123,32 @@
       .main-area { padding: 20px 16px 40px; }
       .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr 1fr; }
     }
+
+    /* ===== Tema cerah & animasi ===== */
+    :root{--bg:#f5f7ff;--line:#e3e6fb;--soft:#eef0ff;--ink:#23264a;--muted:#6b7090;--a1:#6366f1;--a2:#ec4899;}
+    body{background:linear-gradient(135deg,#fff1f6 0%,#eef2ff 50%,#e8fbff 100%) fixed;}
+    .sidebar{background:rgba(255,255,255,.8);backdrop-filter:blur(12px);}
+    .card,.login-card{box-shadow:0 8px 28px rgba(99,102,241,.08);transition:transform .25s,box-shadow .25s;}
+    .card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(99,102,241,.14);}
+    .btn{background:linear-gradient(135deg,var(--a1),var(--a2));border:none;box-shadow:0 6px 16px rgba(99,102,241,.3);transition:transform .2s,box-shadow .2s,opacity .2s;}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(236,72,153,.3);}
+    .btn:active{transform:scale(.96);}
+    .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none;}
+    .btn-danger{background:#fff;color:var(--bad);border:1px solid #f6c4c0;box-shadow:none;}
+    .btn-del{background:linear-gradient(135deg,#f43f5e,#ef4444);}
+    .nav-btn{transition:all .25s;} .nav-btn:hover{transform:translateX(4px);}
+    .nav-btn.active{border-left-color:var(--a1);background:linear-gradient(90deg,#e0e7ff,transparent);color:var(--a1);}
+    .wordmark{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+    .panel.active{animation:panelIn .5s cubic-bezier(.22,1,.36,1);}
+    @keyframes panelIn{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+    tbody tr{transition:background .2s;animation:rowIn .45s both;} tbody tr:hover{background:#f5f6ff;}
+    @keyframes rowIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+    input:focus,select:focus{border-color:var(--a1);box-shadow:0 0 0 4px rgba(99,102,241,.15);}
+    .modal-backdrop.open{animation:fade .25s;backdrop-filter:blur(4px);} .modal-backdrop.open .modal-box{animation:pop .35s cubic-bezier(.34,1.56,.64,1);}
+    @keyframes fade{from{opacity:0}to{opacity:1}} @keyframes pop{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:none}}
+    .confirm-box{text-align:center;} .confirm-box h3{margin:10px 0 6px;font-size:18px;}
+    .cf-icon{width:56px;height:56px;margin:0 auto;border-radius:50%;background:#fee2e2;color:#ef4444;font-size:30px;font-weight:700;display:grid;place-items:center;animation:shake .6s .2s;}
+    @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
   </style>
 </head>
 <body>
@@ -153,7 +179,9 @@
     <aside class="sidebar">
       <div class="wordmark">REEBOOTH</div>
       <button class="nav-btn active" onclick="switchTab('monitor', this)">Live monitor</button>
-      <button class="nav-btn" onclick="switchTab('tokens', this)">Token &amp; harga</button>
+      <button class="nav-btn" onclick="switchTab('tokens', this)">Tema &amp; harga</button>
+      <button class="nav-btn" onclick="switchTab('newtheme', this)">Tambah tema</button>
+      <button class="nav-btn" onclick="switchTab('newtoken', this)">Buat token</button>
       <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
       <button class="nav-btn" onclick="switchTab('expenses', this)">Pengeluaran</button>
@@ -197,16 +225,12 @@
 
       <!-- TOKEN & HARGA -->
       <section class="panel" id="tab-tokens">
-        <div class="panel-header"><h2>Token &amp; harga</h2></div>
+        <div class="panel-header"><h2>Tema &amp; harga</h2></div>
 
         <div class="grid-2" style="align-items:start;">
           <div class="card">
             <div class="card-head"><h3>Tema</h3><span class="small muted">Harga dihitung per orang</span></div>
-            <div class="row" style="margin-bottom:14px;">
-              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
-              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
-              <button class="btn" onclick="addTheme()">Tambah tema</button>
-            </div>
+
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Tema</th><th>Harga per orang</th><th></th></tr></thead>
@@ -223,6 +247,21 @@
           </div>
         </div>
 
+      </section>
+
+      <section class="panel" id="tab-newtheme">
+        <div class="panel-header"><h2>Tambah tema baru</h2></div>
+        <div class="card"><div class="card-head"><h3>Tema baru</h3><span class="small muted">Harga dihitung per orang</span></div>
+            <div class="row" style="margin-bottom:14px;">
+              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
+              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
+              <button class="btn" onclick="addTheme()">Tambah tema</button>
+            </div>
+        </div>
+      </section>
+
+      <section class="panel" id="tab-newtoken">
+        <div class="panel-header"><h2>Buat token</h2></div>
         <div class="card">
           <div class="card-head"><h3>Buat token baru</h3><span class="small muted">Token berlaku sekali pakai</span></div>
           <div class="grid-2" style="align-items:start;">
@@ -252,6 +291,7 @@
             </table>
           </div>
         </div>
+
       </section>
 
       <!-- FRAME -->
@@ -431,6 +471,11 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="modal-confirm"><div class="modal-box confirm-box">
+  <div class="cf-icon">!</div><h3>Apakah Anda yakin akan menghapus ini?</h3>
+  <p class="muted" id="cf-detail"></p>
+  <div class="modal-actions" style="justify-content:center;"><button class="btn btn-ghost" id="cf-no">Batal</button><button class="btn btn-del" id="cf-yes">Ya, hapus</button></div>
+</div></div>
   <div id="toast"></div>
 
   <script>
@@ -456,6 +501,14 @@
       toastTimer = setTimeout(() => { t.className = ''; }, 3200);
     }
     function closeModal(id) { $(id).classList.remove('open'); }
+    function askConfirm(detail) {
+      return new Promise((resolve) => {
+        $('cf-detail').textContent = detail || '';
+        const m = $('modal-confirm'); m.classList.add('open');
+        const done = (v) => { m.classList.remove('open'); $('cf-yes').onclick = $('cf-no').onclick = null; resolve(v); };
+        $('cf-yes').onclick = () => done(true); $('cf-no').onclick = () => done(false);
+      });
+    }
 
     async function api(url, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
@@ -520,7 +573,7 @@
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       $('tab-' + name).classList.add('active');
-      const run = { monitor: loadMonitor, tokens: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers }[name];
+      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers }[name];
       if (run) run().catch(e => toast(e.message, true));
     }
 
@@ -637,7 +690,7 @@
       } catch (e) { toast(e.message, true); }
     }
     async function deleteTheme(id) {
-      if (!confirm('Hapus tema ini? Frame dan token lama tidak ikut terhapus.')) return;
+      if (!(await askConfirm('Hapus tema ini? Frame dan token lama tidak ikut terhapus.'))) return;
       try { await api('/api/admin/themes?id=' + id, { method: 'DELETE' }); await loadThemes(); toast('Tema dihapus'); }
       catch (e) { toast(e.message, true); }
     }
@@ -724,7 +777,7 @@
       } catch (e) { toast(e.message, true); }
     }
     async function deleteToken(id) {
-      if (!confirm('Hapus token ini?')) return;
+      if (!(await askConfirm('Hapus token ini?'))) return;
       try { await api('/api/admin/tokens?id=' + id, { method: 'DELETE' }); await loadTokens(); }
       catch (e) { toast(e.message, true); }
     }
@@ -757,7 +810,7 @@
       } catch (e) { toast(e.message, true); }
     }
     async function deleteFrame(id) {
-      if (!confirm('Hapus frame ini?')) return;
+      if (!(await askConfirm('Hapus frame ini?'))) return;
       try { await api('/api/admin/frames?id=' + id, { method: 'DELETE' }); await loadFrames(); }
       catch (e) { toast(e.message, true); }
     }
@@ -906,7 +959,7 @@
     }
 
     async function removeWallpaper() {
-      if (!confirm('Hapus wallpaper dan kembali ke tampilan polos?')) return;
+      if (!(await askConfirm('Hapus wallpaper dan kembali ke tampilan polos?'))) return;
       try {
         await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ action: 'remove_wallpaper' }) });
         showWallpaper('');
@@ -942,7 +995,7 @@
       } catch (e) { toast(e.message, true); }
     }
     async function deleteUser(id) {
-      if (!confirm('Hapus pengguna ini?')) return;
+      if (!(await askConfirm('Hapus pengguna ini?'))) return;
       try { await api('/api/admin/users?id=' + id, { method: 'DELETE' }); await loadUsers(); }
       catch (e) { toast(e.message, true); }
     }
