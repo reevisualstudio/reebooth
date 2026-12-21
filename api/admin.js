@@ -54,14 +54,6 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, sessions, server_time: new Date().toISOString() });
     }
 
-    if (route === 'prints') {
-      const [sessions, addons] = await Promise.all([
-        sbFetch('sessions?status=eq.done&order=finished_at.desc&limit=100'),
-        getAddonPrices(),
-      ]);
-      return res.status(200).json({ ok: true, sessions, print_price: addons.print_price });
-    }
-
     if (route === 'users') {
       if (req.method === 'GET') {
         const users = await sbFetch('app_users?select=id,username,role,active,created_at&order=created_at.asc');
