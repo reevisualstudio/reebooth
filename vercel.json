@@ -1,7 +1,12 @@
 {
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/api/auth/:path*", "destination": "/api/auth?route=:path*" },
+    { "source": "/api/admin/:path*", "destination": "/api/admin?route=:path*" },
+    { "source": "/api/public/:path*", "destination": "/api/public?route=:path*" }
+  ],
   "functions": {
-    "api/**/*.js": {
+    "api/*.js": {
       "maxDuration": 10
     }
   },
