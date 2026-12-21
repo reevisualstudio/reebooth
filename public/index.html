@@ -218,6 +218,10 @@
     #btn-capture:disabled, #btn-auto-shoot:disabled{opacity:.5;}
     #btn-retake, #btn-to-pick{min-height:64px;flex:1 1 240px;font-size:19px;font-weight:700;}
     body #btn-to-pick{background:#16a34a;color:#fff;}
+    body #btn-finish-upload{width:100%;max-width:440px;min-height:76px;font-size:26px;font-weight:800;letter-spacing:.1em;border:3px solid #fff;border-radius:16px;color:#fff;background:linear-gradient(135deg,#6366f1,#ec4899);box-shadow:0 10px 26px rgba(35,38,74,.4);}
+    body #btn-finish-upload:disabled{opacity:.5;}
+    #home-countdown{margin-top:18px;font-size:20px;font-weight:700;background:#fff;color:#b91c1c;padding:12px 18px;border-radius:12px;}
+    #home-countdown:empty{display:none;}
   </style>
 </head>
 <body class="no-wallpaper home-mode">
@@ -334,7 +338,7 @@
             </div>
             <p class="sub">Geser foto dengan jari atau mouse untuk memilih bagian yang dipotong.</p>
           </div>
-          <div style="margin-top:20px;"><button class="btn" id="btn-finish-upload" disabled onclick="openUploadConfirm()">Lanjut isi data &amp; kirim ke Drive</button></div>
+          <div style="margin-top:20px;"><button class="btn" id="btn-finish-upload" disabled onclick="openUploadConfirm()">BERIKUTNYA ➜</button></div>
           <div id="upload-progress" class="error-box" style="display:none;"></div>
         </div>
         <div style="text-align:center;">
@@ -355,6 +359,7 @@
           <div class="success-note">📱 Silakan scan QR foto Anda, atau foto terlebih dahulu menggunakan kamera kamu.</div>
           <p class="sub" id="fin-print" style="margin-bottom:18px;"></p>
           <button class="btn" style="font-size:17px; padding:16px 34px;" onclick="location.reload()">SESI BARU</button>
+          <p id="home-countdown" role="timer"></p>
         </div>
       </div>
     </section>
@@ -1112,11 +1117,25 @@
         $('fin-print').textContent = prints > 0 ? `Jumlah cetak frame: ${1 + prints} lembar. Tambah cetak ${rupiah(prints * Number(state.config.print_price || 10000))}, bayar di kasir.` : '';
         const qrEl = $('qr-container'); qrEl.innerHTML = '';
         new QRCode(qrEl, { text: driveUrl || window.location.href, width: 240, height: 240 });
-        setTimeout(() => { $('m-upload').classList.remove('open'); showStep(6); $('m-success').classList.add('open'); }, 600);
+        setTimeout(() => { $('m-upload').classList.remove('open'); showStep(6); $('m-success').classList.add('open'); setTimeout(() => { $('m-success').classList.remove('open'); startHomeCountdown(60); }, 3000); }, 600);
       } catch (e) {
         $('m-upload').classList.remove('open');
         const box = $('upload-progress'); box.textContent = 'Gagal mengunggah: ' + e.message + '. Silakan coba lagi.'; box.style.display = 'block';
       }
+    }
+
+    // Setelah QR tampil: 60 detik untuk scan, lalu kembali ke layar awal
+    function startHomeCountdown(seconds) {
+      clearInterval(state.timerInterval);
+      $('hdr-timer').style.display = 'none';
+      const end = Date.now() + seconds * 1000;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        $('home-countdown').textContent = `Scan QR sekarang. Kembali ke layar awal dalam ${left} detik`;
+        if (left === 0) { clearInterval(timer); location.reload(); }
+      };
+      const timer = setInterval(tick, 500);
+      tick();
     }
 
     function downloadFrameLocal() {
