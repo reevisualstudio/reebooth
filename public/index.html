@@ -187,6 +187,15 @@
     .h-float b:nth-child(1){left:8%;top:18%;} .h-float b:nth-child(2){right:10%;top:14%;animation-delay:-2s;} .h-float b:nth-child(3){left:14%;bottom:16%;animation-delay:-4s;}
     .h-float b:nth-child(4){right:12%;bottom:18%;animation-delay:-6s;} .h-float b:nth-child(5){left:46%;top:8%;animation-delay:-3s;} .h-float b:nth-child(6){right:36%;bottom:8%;animation-delay:-5s;}
     @keyframes drift{from{transform:translate(0,0) rotate(-10deg);}to{transform:translate(30px,-40px) rotate(14deg);}}
+    .step-item{color:rgba(255,255,255,.8) !important;border-top:3px solid rgba(255,255,255,.4) !important;text-shadow:0 1px 8px rgba(0,0,0,.55);font-weight:600;}
+    .step-item.active{color:#fff !important;border-top-color:#fff !important;font-size:14px;}
+    .step-item.done{color:#fff !important;border-top-color:rgba(255,255,255,.85) !important;}
+    .pill.timer{background:linear-gradient(135deg,#ef4444,#dc2626) !important;color:#fff !important;border-color:#b91c1c !important;font-size:16px;font-weight:700;padding:8px 18px;box-shadow:0 6px 18px rgba(239,68,68,.45);animation:redGlow 2s ease-in-out infinite;}
+    .pill.timer.low{background:#991b1b !important;animation-duration:.9s;}
+    @keyframes redGlow{50%{box-shadow:0 6px 28px rgba(239,68,68,.85);}}
+    .retake-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0;} .retake-grid .rt{position:relative;border-radius:8px;overflow:hidden;border:3px solid transparent;cursor:pointer;aspect-ratio:16/9;transition:transform .2s;} .retake-grid .rt:hover{transform:scale(1.06);} .retake-grid .rt.sel{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.25);} .retake-grid img{width:100%;height:100%;object-fit:cover;display:block;} .retake-grid b{position:absolute;top:3px;left:4px;background:rgba(0,0,0,.7);color:#fff;padding:0 6px;border-radius:99px;font-size:11px;}
+    .m-bx.wide{max-width:560px;} .rt-banner{display:none;margin-top:10px;padding:10px 14px;border-radius:10px;background:#fee2e2;color:#b91c1c;font-weight:600;} .rt-banner.on{display:block;}
+    .success-note{margin:12px 0 20px;padding:14px 16px;border-radius:12px;background:#eef2ff;color:#4338ca;font-weight:500;line-height:1.5;}
   </style>
 </head>
 <body class="no-wallpaper home-mode">
@@ -265,6 +274,7 @@
           <div class="cam-controls">
             <button class="btn" id="btn-capture" onclick="captureWithCountdown()">Ambil foto (<span id="shot-count">0</span>/10)</button>
             <button class="btn btn-secondary" id="btn-auto-shoot" onclick="autoShootRemaining()">Jepret otomatis</button>
+            <button class="btn btn-secondary" id="btn-retake" disabled onclick="openRetake()">🔄 Retake foto</button>
             <button class="btn btn-secondary" id="btn-to-pick" disabled onclick="goToPickStep()">Lanjut edit foto</button>
             <div class="zoom-group" id="zoom-group">
               <button class="on" data-z="1" onclick="setZoom(1)">1x</button>
@@ -272,6 +282,7 @@
               <button data-z="2" onclick="setZoom(2)">2x</button>
             </div>
           </div>
+          <div class="rt-banner" id="rt-banner"></div>
           <p class="sub" style="margin-top:10px;">Garis putus-putus menunjukkan bagian yang masuk ke kotak frame. Ambil minimal 6 foto, maksimal 10.</p>
           <div class="shots-strip" id="shots-thumbs"></div>
         </div>
@@ -316,21 +327,27 @@
       <div class="finish-box">
         <div style="text-align:center;"><div id="qr-container"></div></div>
         <div>
-          <h1 style="font-size:30px; font-weight:700; margin-bottom:10px;">Terima kasih, <span id="fin-name"></span>!</h1>
-          <p class="sub" style="font-size:16px; margin-bottom:8px;">Silakan scan barcode untuk download foto Anda.</p>
-          <p class="sub" id="fin-print" style="margin-bottom:22px;"></p>
+          <h1 style="font-size:30px; font-weight:700; margin-bottom:10px;">Foto Anda berhasil di-upload! 🎉</h1>
+          <p class="sub" style="font-size:16px; margin-bottom:4px;">Terima kasih, <strong id="fin-name"></strong>!</p>
+          <p class="sub" style="font-size:16px;">Scan QR code di samping, lalu ambil cetakannya di admin ya.</p>
+          <div class="success-note">📱 Silakan scan QR foto Anda, atau foto terlebih dahulu menggunakan kamera kamu.</div>
+          <p class="sub" id="fin-print" style="margin-bottom:18px;"></p>
           <button class="btn" style="font-size:17px; padding:16px 34px;" onclick="location.reload()">SESI BARU</button>
         </div>
       </div>
     </section>
   </div>
 
-  <div class="m-bd" id="m-done"><div class="m-bx"><div class="m-emoji">📸</div><h2>Sesi jepret selesai!</h2><p class="sub">10 foto sudah diambil. Silakan lanjut edit foto.</p><button class="btn" onclick="$('m-done').classList.remove('open'); goToPickStep()">Lanjut edit foto</button></div></div>
+  <div class="m-bd" id="m-done"><div class="m-bx"><div class="m-emoji">📸</div><h2>Sesi jepret selesai!</h2><p class="sub">10 foto sudah diambil. Silakan lanjut edit foto.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-secondary" onclick="$('m-done').classList.remove('open'); openRetake()">🔄 Retake foto</button><button class="btn" onclick="$('m-done').classList.remove('open'); goToPickStep()">Lanjut edit foto</button></div></div></div>
   <div class="m-bd" id="m-confirm"><div class="m-bx"><div class="m-emoji">📝</div><h2>Isi data Anda dulu</h2><p class="sub" style="margin-bottom:16px;">Nama dipakai untuk folder dan file foto di Google Drive.</p>
     <div class="form-group"><label for="cust-name">Nama</label><input id="cust-name" type="text" placeholder="Contoh: Ari" /></div>
     <div class="form-group"><label for="cust-wa">Nomor WhatsApp</label><input id="cust-wa" type="tel" placeholder="Contoh: 081234567890" /></div>
     <div class="error-box" id="err-customer"></div>
     <div style="display:flex;gap:10px;justify-content:center;"><button class="btn btn-secondary" onclick="$('m-confirm').classList.remove('open')">Edit lagi</button><button class="btn" id="btn-save-cust" onclick="handleSubmitCustomer()">Kirim ke Google Drive</button></div></div></div>
+  <div class="m-bd" id="m-retake"><div class="m-bx wide"><div class="m-emoji">🔄</div><h2>Retake foto</h2><p class="sub">Pilih 1 foto yang ingin diulang, atau ulang semua foto.</p>
+    <div class="retake-grid" id="retake-grid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-secondary" onclick="closeRetake()">Batal</button><button class="btn" id="btn-rt-one" disabled onclick="retakeOne()">Retake foto terpilih</button><button class="btn btn-secondary" onclick="retakeAll()">Retake semua</button></div></div></div>
+  <div class="m-bd" id="m-success"><div class="m-bx"><div class="m-emoji">🎉</div><h2>Foto Anda berhasil di-upload!</h2><p class="sub">Scan QR code-nya, lalu ambil cetakannya di admin ya.</p><button class="btn" onclick="$('m-success').classList.remove('open')">Lihat QR code</button></div></div>
   <div class="m-bd" id="m-load"><div class="m-bx"><div class="spinner"></div><h2 id="load-title">Mohon tunggu...</h2><p class="sub" id="load-text">Sedang diproses, jangan tekan tombol lagi.</p></div></div>
   <div class="m-bd" id="m-upload"><div class="m-bx"><div class="spinner"></div><h2>Mohon tunggu...</h2><p class="sub" id="up-text">Menyiapkan frame</p><div class="bar"><i id="up-bar"></i></div></div></div>
 
@@ -776,7 +793,7 @@
     }
 
     async function captureWithCountdown() {
-      if (state.shots.length >= 10 || state.capturing) return;
+      if ((state.shots.length >= 10 && state.retakeIndex == null) || state.capturing) return;
       state.capturing = true;
       $('btn-capture').disabled = true;
       const sec = state.config.countdown_seconds || 3;
@@ -792,8 +809,11 @@
       setTimeout(() => { flash.style.opacity = '0'; }, 120);
 
       const canvas = grabFrame();
-      state.shotCanvases.push(canvas);
-      state.shots.push(canvas.toDataURL('image/jpeg', 0.88));
+      const url = canvas.toDataURL('image/jpeg', 0.88);
+      if (state.retakeIndex != null) {
+        state.shotCanvases[state.retakeIndex] = canvas; state.shots[state.retakeIndex] = url;
+        state.retakeIndex = null; window._donePop = false; setRtBanner();
+      } else { state.shotCanvases.push(canvas); state.shots.push(url); }
       state.capturing = false;
       renderShots();
     }
@@ -813,7 +833,8 @@
     function renderShots() {
       const c = state.shots.length;
       $('shot-count').textContent = c;
-      $('btn-capture').disabled = c >= 10;
+      $('btn-capture').disabled = c >= 10 && state.retakeIndex == null;
+      $('btn-retake').disabled = c < 1;
       $('btn-to-pick').disabled = c < 6;
       const wrap = $('shots-thumbs');
       wrap.innerHTML = '';
@@ -825,6 +846,33 @@
       });
       renderLive();
       if (c >= 10 && !window._donePop) { window._donePop = true; setTimeout(() => $("m-done").classList.add("open"), 500); }
+    }
+
+    /* ================= RETAKE ================= */
+    state.retakeIndex = null; let rtSel = null;
+    function setRtBanner() {
+      const b = $('rt-banner');
+      b.classList.toggle('on', state.retakeIndex != null);
+      if (state.retakeIndex != null) b.textContent = `Mengulang foto nomor ${state.retakeIndex + 1}. Tekan "Ambil foto" untuk mengganti.`;
+    }
+    function openRetake() {
+      if (state.capturing) return;
+      rtSel = null; $('btn-rt-one').disabled = true;
+      $('retake-grid').innerHTML = state.shots.map((src, i) => `<div class="rt" onclick="selRetake(${i}, this)"><img src="${src}" alt="" /><b>${i + 1}</b></div>`).join('');
+      $('m-retake').classList.add('open');
+    }
+    function selRetake(i, el) {
+      rtSel = i; $('btn-rt-one').disabled = false;
+      document.querySelectorAll('#retake-grid .rt').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+    }
+    function closeRetake() { $('m-retake').classList.remove('open'); }
+    function retakeOne() {
+      if (rtSel == null) return;
+      state.retakeIndex = rtSel; closeRetake(); setRtBanner(); renderShots();
+    }
+    function retakeAll() {
+      state.shots = []; state.shotCanvases = []; state.retakeIndex = null; window._donePop = false;
+      closeRetake(); setRtBanner(); renderShots();
     }
 
     /* ================= EDIT FOTO ================= */
@@ -967,7 +1015,7 @@
         $('fin-print').textContent = prints > 0 ? `Jumlah cetak frame: ${1 + prints} lembar.` : '';
         const qrEl = $('qr-container'); qrEl.innerHTML = '';
         new QRCode(qrEl, { text: driveUrl || window.location.href, width: 240, height: 240 });
-        setTimeout(() => { $('m-upload').classList.remove('open'); showStep(6); }, 600);
+        setTimeout(() => { $('m-upload').classList.remove('open'); showStep(6); $('m-success').classList.add('open'); }, 600);
       } catch (e) {
         $('m-upload').classList.remove('open');
         const box = $('upload-progress'); box.textContent = 'Gagal mengunggah: ' + e.message + '. Silakan coba lagi.'; box.style.display = 'block';
