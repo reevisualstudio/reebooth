@@ -156,6 +156,9 @@
     .spin{display:inline-block;width:15px;height:15px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spn .8s linear infinite;vertical-align:-2px;margin-right:6px;} @keyframes spn{to{transform:rotate(360deg);}}
     .ok-icon{background:#d1fae5;color:#10b981;animation:pop .5s cubic-bezier(.34,1.56,.64,1);}
     .tok-code{margin:12px auto 4px;padding:14px 18px;border-radius:12px;background:#eef0ff;font:700 28px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#4f46e5;user-select:all;}
+      .logo-login{display:block;height:34px;margin:0 auto 26px;}
+    .logo-side{display:block;height:22px;width:auto;align-self:flex-start;margin:0 10px 22px;}
+    @media (max-width:860px){.logo-side{flex-basis:100%;object-fit:contain;object-position:left;margin-bottom:8px;}}
   </style>
 </head>
 <body>
@@ -163,9 +166,7 @@
   <!-- LOGIN -->
   <div id="login-screen">
     <div class="login-card">
-      <div class="wordmark">REEBOOTH</div>
-      <h1>Masuk admin</h1>
-      <p class="muted" style="margin-bottom:22px;">Kelola token, tema, frame, keuangan, dan penyimpanan.</p>
+      <img class="logo-login" src="/logo.png" alt="ReeStudio" />
       <form id="login-form" onsubmit="handleLogin(event)">
         <div class="field">
           <label for="login-user">Username</label>
@@ -184,7 +185,7 @@
   <!-- ADMIN -->
   <div id="admin-shell">
     <aside class="sidebar">
-      <div class="wordmark">REEBOOTH</div>
+      <img class="logo-side" src="/logo.png" alt="ReeStudio" />
       <button class="nav-btn active" onclick="switchTab('monitor', this)">Live monitor</button>
       <button class="nav-btn" onclick="switchTab('tokens', this)">Tema &amp; harga</button>
       <button class="nav-btn" onclick="switchTab('newtheme', this)">Tambah tema</button>
@@ -249,7 +250,7 @@
           <div class="card">
             <div class="card-head"><h3>Harga tambahan</h3></div>
             <div class="field"><label>Tambah waktu 5 menit (Rp)</label><input id="ad-time" type="number" min="0" /></div>
-            <div class="field"><label>Tambah cetak frame, per lembar (Rp)</label><input id="ad-print" type="number" min="0" /></div>
+            <div class="field"><label>Tambah cetak untuk pelanggan, per lembar / 2 strip (Rp)</label><input id="ad-print" type="number" min="0" /></div>
             <button class="btn" onclick="saveAddons()">Simpan harga tambahan</button>
           </div>
         </div>
@@ -275,10 +276,9 @@
             <div>
               <div class="field"><label>Nama pelanggan</label><input id="t-label" placeholder="Contoh: Ari" /></div>
               <div class="field"><label>Tema</label><select id="t-tema" onchange="recalcTokenPrice()"></select></div>
-              <div class="grid-3" style="gap:12px;">
+              <div class="grid-2" style="gap:12px;">
                 <div class="field"><label>Jumlah orang</label><input id="t-people" type="number" value="1" min="1" max="20" oninput="recalcTokenPrice()" /></div>
                 <div class="field"><label>Tambah waktu (x 5 mnt)</label><input id="t-time-blocks" type="number" value="0" min="0" max="12" oninput="recalcTokenPrice()" /></div>
-                <div class="field"><label>Tambah cetak frame</label><input id="t-prints" type="number" value="0" min="0" max="20" oninput="recalcTokenPrice()" /></div>
               </div>
             </div>
             <div>
@@ -292,7 +292,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Kode token</th><th>Pelanggan</th><th>Tema</th><th>Rincian</th><th>Harga</th><th>Status</th><th></th></tr>
+                <tr><th>Kode token</th><th>Pelanggan</th><th>Tema</th><th>Rincian</th><th>Harga</th><th>Diinput oleh</th><th>Status</th><th></th></tr>
               </thead>
               <tbody id="tbody-tokens"></tbody>
             </table>
@@ -739,12 +739,10 @@
       const th = themes.find(t => t.name === $('t-tema').value);
       const people = Math.min(20, Math.max(1, Number($('t-people').value || 1)));
       const blocks = Math.min(12, Math.max(0, Number($('t-time-blocks').value || 0)));
-      const prints = Math.min(20, Math.max(0, Number($('t-prints').value || 0)));
       const per = th ? Number(th.price_per_person) : 0;
       const lines = [`<div class="line"><span>${people} orang × ${rp(per)}</span><span>${rp(people * per)}</span></div>`];
       if (blocks) lines.push(`<div class="line"><span>Tambah waktu ${blocks * addons.time_minutes} menit</span><span>${rp(blocks * addons.time_price)}</span></div>`);
-      if (prints) lines.push(`<div class="line"><span>Tambah cetak ${prints} lembar</span><span>${rp(prints * addons.print_price)}</span></div>`);
-      const total = people * per + blocks * addons.time_price + prints * addons.print_price;
+      const total = people * per + blocks * addons.time_price;
       lines.push(`<div class="line muted small"><span>Durasi sesi</span><span>${10 + blocks * addons.time_minutes} menit</span></div>`);
       lines.push(`<div class="line total"><span>Total</span><span>${rp(total)}</span></div>`);
       $('price-summary').innerHTML = lines.join('');
@@ -764,6 +762,7 @@
           <td>${esc(t.tema || 'Classic')}</td>
           <td class="small muted">${esc(bits.join(', '))}</td>
           <td class="num"><strong>${rp(t.price)}</strong></td>
+          <td>${esc(t.created_by || '-')}</td>
           <td>${hangus ? '<span class="badge b-hangus">Terpakai</span>' : '<span class="badge b-active">Aktif</span>'}</td>
           <td><div class="actions" style="justify-content:flex-end;">
             <button class="btn btn-ghost btn-sm" onclick="copyText('${esc(t.code)}')">Salin</button>
@@ -771,7 +770,7 @@
             <button class="btn btn-danger btn-sm" onclick="deleteToken('${t.id}')">Hapus</button>
           </div></td>
         </tr>`;
-      }).join('') || '<tr><td colspan="7" class="empty">Belum ada token</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="empty">Belum ada token</td></tr>';
     }
 
     function copyText(text) {
@@ -794,10 +793,9 @@
             tema: $('t-tema').value,
             people_count: $('t-people').value,
             extra_time_blocks: $('t-time-blocks').value,
-            extra_prints: $('t-prints').value,
           }),
         });
-        $('t-label').value = ''; $('t-people').value = 1; $('t-time-blocks').value = 0; $('t-prints').value = 0;
+        $('t-label').value = ''; $('t-people').value = 1; $('t-time-blocks').value = 0;
         recalcTokenPrice();
         await loadTokens();
         $('tok-ok-code').textContent = res.token.code; $('tok-ok-copy').textContent = 'Salin kode';
