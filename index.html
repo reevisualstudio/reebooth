@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REEBOOTH — Self Photo Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1013;
+      --panel: rgba(22, 23, 27, 0.86);
+      --line: rgba(255, 255, 255, 0.10);
+      --text: #f4f4f5;
+      --muted: #9b9ba4;
+      --accent: #ffffff;
+      --accent-ink: #0f1013;
+      --ok: #34d399;
+      --bad: #f87171;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+    #wallpaper-bg { position: fixed; inset: 0; z-index: 0; background: #15161a center / cover no-repeat; }
+    #wallpaper-overlay { position: fixed; inset: 0; z-index: 1; background: rgba(15, 16, 19, 0.35); }
+    body.no-wallpaper #wallpaper-overlay { background: transparent; }
+
+    .app-shell { position: relative; z-index: 2; min-height: 100vh; max-width: 1180px; margin: 0 auto; padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 14px; transition: max-width .3s; }
+    body.wide .app-shell { max-width: 1720px; }
+    body.shooting .stepper { display: none; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(14px); }
+    .brand { font-size: 20px; font-weight: 700; letter-spacing: .22em; }
+    .pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .pill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--text); background: rgba(255,255,255,.05); }
+    .pill.timer { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .pill.low { border-color: var(--bad); color: var(--bad); }
+
+    .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .step-item { font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 8px 0 0; border-top: 2px solid var(--line); transition: color .2s, border-color .2s; }
+    .step-item.active { color: var(--text); border-top-color: var(--accent); }
+    .step-item.done { color: var(--muted); border-top-color: rgba(255,255,255,.45); }
+
+    .card { display: none; flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(16px); padding: 26px 28px; }
+    .card.active { display: block; }
+
+    .hero-center { max-width: 460px; margin: 28px auto; text-align: center; }
+    .hero-center h1 { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+    .hero-center p { color: var(--muted); font-size: 15px; line-height: 1.55; margin-bottom: 24px; }
+    h2 { font-size: 22px; font-weight: 600; }
+    .sub { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    .form-group { text-align: left; margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type=text], input[type=tel] { width: 100%; padding: 13px 15px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: #fff; font: 500 16px inherit; font-family: inherit; outline: none; }
+    input:focus { border-color: rgba(255,255,255,.55); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border-radius: 10px; border: 1px solid transparent; font: 600 15px inherit; font-family: inherit; cursor: pointer; color: var(--accent-ink); background: var(--accent); transition: opacity .15s, transform .1s; }
+    .btn:hover:not(:disabled) { opacity: .88; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-secondary { background: transparent; color: var(--text); border-color: var(--line); }
+    .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,.07); opacity: 1; }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 8px 14px; font-size: 13px; }
+
+    .error-box { margin-top: 12px; padding: 11px 14px; border-radius: 10px; background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.4); color: #fecaca; font-size: 14px; display: none; text-align: left; }
+
+    .frames-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; }
+    .frame-card { background: rgba(255,255,255,.03); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+    .frame-card:hover { border-color: rgba(255,255,255,.4); }
+    .frame-card.selected { border-color: #fff; background: rgba(255,255,255,.09); }
+    .frame-card img { width: 100%; height: 240px; object-fit: contain; border-radius: 8px; background: #fff; margin-bottom: 10px; }
+    .frame-card .fname { font-weight: 600; font-size: 15px; }
+    .frame-card .ftema { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    /* ===== SESI FOTO: kamera lebar ===== */
+    .shoot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+    .camera-box { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+    video#webcam { width: 100%; height: 100%; object-fit: cover; transform: scale(-1, 1); transform-origin: center; display: block; }
+    .crop-guide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 2px dashed rgba(255,255,255,.75); border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,.28); }
+    #countdown-overlay { position: absolute; inset: 0; display: none; place-items: center; font-size: 160px; font-weight: 700; color: #fff; background: rgba(0,0,0,.3); text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+    .flash-fx { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .12s; }
+    .cam-controls { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+    .zoom-group { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-left: auto; }
+    .zoom-group button { padding: 11px 14px; background: transparent; border: none; color: var(--muted); font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+    .zoom-group button.on { background: rgba(255,255,255,.14); color: #fff; }
+    .shots-strip { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 14px; }
+    .shot-thumb { position: relative; border-radius: 6px; overflow: hidden; border: 1.5px solid var(--line); aspect-ratio: 16 / 9; background: rgba(255,255,255,.04); }
+    .shot-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shot-thumb .num { position: absolute; top: 3px; left: 4px; background: rgba(0,0,0,.7); padding: 0 6px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+    .preview-col { text-align: center; }
+    .preview-col h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    canvas.frame-canvas { width: 100%; border-radius: 6px; background: #fff; display: block; margin: 12px auto 0; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+
+    /* ===== PILIH 6 FOTO ===== */
+    .select-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; }
+    .pick-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+    .pick-item { position: relative; border-radius: 8px; overflow: hidden; border: 2.5px solid transparent; cursor: pointer; aspect-ratio: 16 / 9; }
+    .pick-item.picked { border-color: var(--ok); }
+    .pick-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pick-badge { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 99px; background: var(--ok); color: #04130c; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+    #canvas-4r { max-width: 340px; }
+
+    .finish-box { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; max-width: 780px; margin: 12px auto; }
+    #qr-container { background: #fff; padding: 16px; border-radius: 12px; display: inline-block; }
+
+    @media (max-width: 960px) {
+      .shoot-grid, .select-layout, .finish-box { grid-template-columns: 1fr; }
+      .stepper { grid-template-columns: repeat(5, 1fr); }
+      .step-item { font-size: 11px; }
+      #countdown-overlay { font-size: 90px; }
+    }
+
+    /* ===== Tema cerah & animasi ===== */
+    :root{--bg:#fff7fb;--panel:rgba(255,255,255,.85);--line:rgba(99,102,241,.2);--text:#23264a;--muted:#6b7090;--ok:#10b981;--bad:#ef4444;--a1:#6366f1;--a2:#ec4899;}
+    html,body{background:linear-gradient(135deg,#fff1f6,#eef2ff 50%,#e6fbff) fixed;}
+    #wallpaper-bg{background-color:transparent;} #wallpaper-overlay{background:rgba(255,255,255,.25);}
+    body::before,body::after{content:"";position:fixed;z-index:0;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.45;animation:float 14s ease-in-out infinite alternate;pointer-events:none;}
+    body::before{background:#f9a8d4;top:-15vmax;left:-10vmax;} body::after{background:#a5b4fc;bottom:-18vmax;right:-12vmax;animation-delay:-7s;}
+    @keyframes float{to{transform:translate(8vmax,6vmax) scale(1.15);}}
+    .brand{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+    .topbar,.card{box-shadow:0 10px 34px rgba(99,102,241,.12);}
+    .card.active{animation:cardIn .55s cubic-bezier(.22,1,.36,1);}
+    @keyframes cardIn{from{opacity:0;transform:translateY(26px) scale(.98);}to{opacity:1;transform:none;}}
+    .hero-center h1{animation:cardIn .7s .1s both;} .hero-center>*{animation:cardIn .6s both;}
+    .pill{background:#fff;color:var(--text);} .step-item{transition:all .4s;} .step-item.active{border-top-color:var(--a1);color:var(--a1);} .step-item.done{border-top-color:#a5b4fc;}
+    input[type=text],input[type=tel]{background:#fff;color:var(--text);transition:border-color .2s,box-shadow .2s;}
+    input:focus{border-color:var(--a1);box-shadow:0 0 0 4px rgba(99,102,241,.18);}
+    .btn{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border:none;box-shadow:0 8px 20px rgba(99,102,241,.32);transition:transform .2s,box-shadow .2s,opacity .2s;}
+    .btn:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 14px 28px rgba(236,72,153,.3);opacity:1;}
+    .btn-secondary{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:none;}
+    .btn-secondary:hover:not(:disabled){background:#eef2ff;}
+    .error-box{color:#b91c1c;background:#fee2e2;}
+    .frame-card{background:#fff;transition:transform .25s,box-shadow .25s,border-color .2s;animation:cardIn .5s both;} .frame-card:hover{transform:translateY(-6px);box-shadow:0 14px 28px rgba(99,102,241,.2);border-color:var(--a1);}
+    .frame-card.selected{border-color:var(--a1);background:#eef2ff;transform:scale(1.03);}
+    .zoom-group button.on{background:#eef2ff;color:var(--a1);} .zoom-group button{color:var(--muted);}
+    .shot-thumb{animation:pop .45s cubic-bezier(.34,1.56,.64,1);} @keyframes pop{from{opacity:0;transform:scale(.5);}to{opacity:1;transform:none;}}
+    #countdown-overlay{animation:beat 1s infinite;} @keyframes beat{50%{transform:scale(1.15);}}
+    .pick-item{transition:transform .2s,border-color .2s;} .pick-item:hover{transform:scale(1.05);} .pick-item.picked{border-color:var(--a1);} .pick-badge{background:var(--a1);color:#fff;}
+    .slot-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 10px;} .slot-tabs button{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:#fff;font:600 13px inherit;font-family:inherit;color:var(--muted);cursor:pointer;transition:all .2s;}
+    .slot-tabs button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border-color:transparent;transform:scale(1.06);}
+    .editor{display:flex;flex-direction:column;align-items:flex-start;gap:10px;} #edit-canvas{width:100%;max-width:440px;border-radius:12px;background:#e5e7eb;cursor:grab;touch-action:none;box-shadow:0 8px 24px rgba(0,0,0,.15);} #edit-canvas:active{cursor:grabbing;}
+    .edit-ctrl{display:flex;gap:8px;align-items:center;width:100%;max-width:440px;} .edit-ctrl input[type=range]{flex:1;height:auto;accent-color:#6366f1;padding:0;border:none;}
+    .m-bd{position:fixed;inset:0;z-index:200;background:rgba(35,38,74,.45);backdrop-filter:blur(6px);display:none;place-items:center;padding:20px;} .m-bd.open{display:grid;animation:cardIn .3s;}
+    .m-bx{background:#fff;border-radius:22px;padding:34px 30px;max-width:420px;width:100%;text-align:center;color:var(--text);animation:pop .45s cubic-bezier(.34,1.56,.64,1);box-shadow:0 30px 70px rgba(99,102,241,.35);}
+    .m-bx h2{margin:12px 0 8px;} .m-emoji{font-size:54px;animation:beat 1.4s infinite;} .m-bx .btn{margin-top:20px;}
+    .spinner{width:70px;height:70px;margin:0 auto;border-radius:50%;border:7px solid #e0e7ff;border-top-color:var(--a1);border-right-color:var(--a2);animation:spin 1s linear infinite;} @keyframes spin{to{transform:rotate(360deg);}}
+    .bar{height:10px;background:#e0e7ff;border-radius:99px;overflow:hidden;margin-top:18px;} .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .5s;border-radius:99px;}
+    #qr-container{box-shadow:0 12px 30px rgba(99,102,241,.25);animation:pop .7s .2s both;}
+  </style>
+</head>
+<body class="no-wallpaper">
+  <div id="wallpaper-bg"></div>
+  <div id="wallpaper-overlay"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">REEBOOTH</div>
+      <div class="pills">
+        <span id="hdr-info" class="pill" style="display:none;"></span>
+        <span id="hdr-customer" class="pill" style="display:none;"></span>
+        <span id="hdr-timer" class="pill timer" style="display:none;">Sisa 00:00</span>
+      </div>
+    </header>
+
+    <div class="stepper">
+      <div class="step-item active" id="st-1">Token</div>
+      <div class="step-item" id="st-2">Data diri</div>
+      <div class="step-item" id="st-3">Pilih frame</div>
+      <div class="step-item" id="st-4">Sesi foto</div>
+      <div class="step-item" id="st-5">Edit &amp; upload</div>
+    </div>
+
+    <!-- 1. TOKEN -->
+    <section class="card active" id="view-token">
+      <div class="hero-center">
+        <h1>Selamat datang</h1>
+        <p>Masukkan kode token dari kasir untuk memulai sesi foto.</p>
+        <div class="form-group">
+          <label for="token-input">Kode token</label>
+          <input id="token-input" type="text" placeholder="Contoh: RB-A1B2C3" autocomplete="off" />
+        </div>
+        <button class="btn btn-full" id="btn-redeem" onclick="handleRedeem()">Lanjutkan</button>
+        <div class="error-box" id="err-token"></div>
+      </div>
+    </section>
+
+    <!-- 2. DATA DIRI -->
+    <section class="card" id="view-customer">
+      <div class="hero-center">
+        <h1>Data pelanggan</h1>
+        <p>Nama Anda dipakai untuk menamai folder dan file foto di Google Drive.</p>
+        <div class="form-group">
+          <label for="cust-name">Nama</label>
+          <input id="cust-name" type="text" placeholder="Contoh: Ari" />
+        </div>
+        <div class="form-group">
+          <label for="cust-wa">Nomor WhatsApp</label>
+          <input id="cust-wa" type="tel" placeholder="Contoh: 081234567890" />
+        </div>
+        <button class="btn btn-full" id="btn-save-cust" onclick="handleSaveCustomer()">Pilih frame</button>
+        <div class="error-box" id="err-customer"></div>
+      </div>
+    </section>
+
+    <!-- 3. PILIH FRAME -->
+    <section class="card" id="view-frame">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2>Pilih frame</h2>
+          <p class="sub" id="frame-sub">Pilih satu frame, lalu tekan Mulai foto.</p>
+        </div>
+        <button class="btn" id="btn-start-photo" disabled onclick="handleStartPhoto()">Mulai foto</button>
+      </div>
+      <div class="error-box" id="err-frame"></div>
+      <div class="frames-grid" id="frames-grid"></div>
+    </section>
+
+    <!-- 4. SESI FOTO -->
+    <section class="card" id="view-shoot">
+      <div class="shoot-grid">
+        <div>
+          <div class="camera-box" id="camera-box">
+            <video id="webcam" autoplay playsinline muted></video>
+            <div class="crop-guide" id="crop-guide"></div>
+            <div id="countdown-overlay">3</div>
+            <div class="flash-fx" id="flash-fx"></div>
+          </div>
+          <div class="cam-controls">
+            <button class="btn" id="btn-capture" onclick="captureWithCountdown()">Ambil foto (<span id="shot-count">0</span>/10)</button>
+            <button class="btn btn-secondary" id="btn-auto-shoot" onclick="autoShootRemaining()">Jepret otomatis</button>
+            <button class="btn btn-secondary" id="btn-to-pick" disabled onclick="goToPickStep()">Lanjut edit foto</button>
+            <div class="zoom-group" id="zoom-group">
+              <button class="on" data-z="1" onclick="setZoom(1)">1x</button>
+              <button data-z="1.5" onclick="setZoom(1.5)">1.5x</button>
+              <button data-z="2" onclick="setZoom(2)">2x</button>
+            </div>
+          </div>
+          <p class="sub" style="margin-top:10px;">Garis putus-putus menunjukkan bagian yang masuk ke kotak frame. Ambil minimal 6 foto, maksimal 10.</p>
+          <div class="shots-strip" id="shots-thumbs"></div>
+        </div>
+        <aside class="preview-col">
+          <h3>Frame Anda</h3>
+          <p class="sub">6 foto pertama otomatis mengisi kotak.</p>
+          <canvas id="canvas-live" class="frame-canvas" width="400" height="600"></canvas>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 5. EDIT FOTO -->
+    <section class="card" id="view-pick">
+      <div class="select-layout">
+        <div>
+          <h2>Pilih &amp; edit foto (<span id="picked-count">0</span>/6)</h2>
+          <p class="sub" style="margin-top:6px;">Tap foto untuk memasukkannya ke frame (urutan = nomor kotak). Tap lagi untuk melepas. Lalu pilih kotak di bawah untuk zoom dan geser (potong).</p>
+          <div class="pick-grid" id="pick-grid"></div>
+          <div class="slot-tabs" id="slot-tabs"></div>
+          <div class="editor">
+            <canvas id="edit-canvas"></canvas>
+            <div class="edit-ctrl">
+              <button class="btn btn-secondary btn-sm" onclick="nudgeZoom(-0.2)">Zoom −</button>
+              <input id="zoom-range" type="range" min="1" max="3" step="0.05" value="1" oninput="setEditZoom(+this.value)" />
+              <button class="btn btn-secondary btn-sm" onclick="nudgeZoom(0.2)">Zoom +</button>
+              <button class="btn btn-secondary btn-sm" onclick="resetEdit()">Reset</button>
+            </div>
+            <p class="sub">Geser foto dengan jari atau mouse untuk memilih bagian yang dipotong.</p>
+          </div>
+          <div style="margin-top:20px;"><button class="btn" id="btn-finish-upload" disabled onclick="openUploadConfirm()">Lanjut upload ke Google Drive</button></div>
+          <div id="upload-progress" class="error-box" style="display:none;"></div>
+        </div>
+        <div style="text-align:center;">
+          <h3 style="font-size:15px; font-weight:600;">Preview frame</h3>
+          <canvas id="canvas-4r" class="frame-canvas" width="400" height="600"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SELESAI -->
+    <section class="card" id="view-finish">
+      <div class="finish-box">
+        <div style="text-align:center;"><div id="qr-container"></div></div>
+        <div>
+          <h1 style="font-size:30px; font-weight:700; margin-bottom:10px;">Terima kasih, <span id="fin-name"></span>!</h1>
+          <p class="sub" style="font-size:16px; margin-bottom:8px;">Silakan scan barcode untuk download foto Anda.</p>
+          <p class="sub" id="fin-print" style="margin-bottom:22px;"></p>
+          <button class="btn" style="font-size:17px; padding:16px 34px;" onclick="location.reload()">SESI BARU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="m-bd" id="m-done"><div class="m-bx"><div class="m-emoji">📸</div><h2>Sesi jepret selesai!</h2><p class="sub">10 foto sudah diambil. Silakan lanjut edit foto.</p><button class="btn" onclick="$('m-done').classList.remove('open'); goToPickStep()">Lanjut edit foto</button></div></div>
+  <div class="m-bd" id="m-confirm"><div class="m-bx"><div class="m-emoji">☁️</div><h2>Lanjut upload ke Google Drive?</h2><p class="sub">Pastikan frame sudah sesuai. Setelah ini foto diunggah dan QR download dibuat.</p><div style="display:flex;gap:10px;justify-content:center;"><button class="btn btn-secondary" onclick="$('m-confirm').classList.remove('open')">Edit lagi</button><button class="btn" onclick="$('m-confirm').classList.remove('open'); handleUploadAndFinish()">Upload sekarang</button></div></div></div>
+  <div class="m-bd" id="m-upload"><div class="m-bx"><div class="spinner"></div><h2>Mohon tunggu...</h2><p class="sub" id="up-text">Menyiapkan frame</p><div class="bar"><i id="up-bar"></i></div></div></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      config: { studio_name: 'REEBOOTH', wallpaper_url: '', countdown_seconds: 3, frames: [] },
+      session: null,
+      token: null,
+      selectedFrame: null,
+      shots: [],        // dataURL JPEG (untuk upload)
+      shotCanvases: [], // canvas (untuk digambar ke frame)
+      pickedIndices: [],
+      timerInterval: null,
+      mediaStream: null,
+      autoShooting: false,
+      zoom: 1,
+      finalFrameDataUrl: '',
+    };
+
+    /* ================= DETEKSI 6 KOTAK PADA FRAME ================= */
+    /* Cari 6 kotak foto pada gambar frame: area putih (atau transparan) yang tertutup,
+       tidak menyentuh tepi gambar, dan berbentuk persegi panjang. */
+    function findSlotRects(data, w, h) {
+      const n = w * h;
+      const mask = new Uint8Array(n);
+      const transp = new Uint8Array(n);
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        if (data[p + 3] < 40) { mask[i] = 1; transp[i] = 1; }
+        else if (data[p] > 232 && data[p + 1] > 232 && data[p + 2] > 232) mask[i] = 1;
+      }
+      const label = new Int32Array(n);
+      const stack = new Int32Array(n);
+      const comps = [];
+      let id = 0;
+      for (let i = 0; i < n; i++) {
+        if (!mask[i] || label[i]) continue;
+        id++;
+        let sp = 0;
+        stack[sp++] = i;
+        label[i] = id;
+        let minx = w, miny = h, maxx = 0, maxy = 0, area = 0, tr = 0;
+        while (sp) {
+          const j = stack[--sp];
+          const x = j % w, y = (j - x) / w;
+          area++;
+          if (transp[j]) tr++;
+          if (x < minx) minx = x; if (x > maxx) maxx = x;
+          if (y < miny) miny = y; if (y > maxy) maxy = y;
+          if (x > 0 && mask[j - 1] && !label[j - 1]) { label[j - 1] = id; stack[sp++] = j - 1; }
+          if (x < w - 1 && mask[j + 1] && !label[j + 1]) { label[j + 1] = id; stack[sp++] = j + 1; }
+          if (y > 0 && mask[j - w] && !label[j - w]) { label[j - w] = id; stack[sp++] = j - w; }
+          if (y < h - 1 && mask[j + w] && !label[j + w]) { label[j + w] = id; stack[sp++] = j + w; }
+        }
+        const bw = maxx - minx + 1, bh = maxy - miny + 1;
+        const touches = minx === 0 || miny === 0 || maxx === w - 1 || maxy === h - 1;
+        if (!touches && bw >= w * 0.12 && bh >= h * 0.08 && area / (bw * bh) >= 0.75) {
+          comps.push({ x: minx, y: miny, w: bw, h: bh, area, tr });
+        }
+      }
+      // Cari kelompok kotak yang ukurannya mirip (minimal 6)
+      let best = null;
+      for (const ref of comps) {
+        const g = comps.filter(c => Math.abs(c.w - ref.w) / ref.w < 0.15 && Math.abs(c.h - ref.h) / ref.h < 0.15);
+        if (g.length >= 6 && (!best || ref.area > best.ref.area)) best = { ref, g };
+      }
+      if (!best) return null;
+      const six = best.g.sort((a, b) => b.area - a.area).slice(0, 6);
+      six.sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2));
+      const left = six.slice(0, 3).sort((a, b) => a.y - b.y);
+      const right = six.slice(3).sort((a, b) => a.y - b.y);
+      const rects = left.concat(right);
+      const totalArea = rects.reduce((s, r) => s + r.area, 0);
+      const totalTr = rects.reduce((s, r) => s + r.tr, 0);
+      return {
+        rects: rects.map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
+        holes: totalTr / totalArea > 0.5,
+      };
+    }
+
+    function detectSlots(img) {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const sc = Math.min(1, 600 / W);
+      const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+      const res = findSlotRects(ctx.getImageData(0, 0, w, h).data, w, h);
+      if (!res) return null;
+      const k = W / w, grow = 0.5 * k;
+      return {
+        holes: res.holes,
+        slots: res.rects.map(r => ({ x: r.x * k - grow, y: r.y * k - grow, w: r.w * k + grow * 2, h: r.h * k + grow * 2 })),
+      };
+    }
+
+    function percentSlots(f, W, H) {
+      const cols = f.cols || 2, rows = f.rows || 3;
+      const padSide = (Number(f.pad_side ?? 5) / 100) * W;
+      const padTop = (Number(f.pad_top ?? 6) / 100) * H;
+      const padBot = (Number(f.pad_bottom ?? 8) / 100) * H;
+      const gap = (Number(f.gap ?? 3) / 100) * W;
+      const cellW = (W - padSide * 2 - gap * (cols - 1)) / cols;
+      const cellH = (H - padTop - padBot - gap * (rows - 1)) / rows;
+      const out = [];
+      for (let i = 0; i < 6; i++) {
+        const col = i < 3 ? 0 : 1, row = i % 3;
+        out.push({ x: padSide + col * (cellW + gap), y: padTop + row * (cellH + gap), w: cellW, h: cellH });
+      }
+      return out;
+    }
+
+    function loadImg(src, cors = false) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        if (cors) img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Gagal memuat gambar'));
+        img.src = src;
+      });
+    }
+
+    // Menyiapkan frame: muat gambar, cari posisi 6 kotak, tentukan urutan gambar
+    function prepareFrame(f) {
+      if (f._layout) return Promise.resolve(f._layout);
+      if (f._preparing) return f._preparing;
+      f._preparing = (async () => {
+        let img = null;
+        if (f.image_url) {
+          try { img = await loadImg(f.image_url, true); } catch (e) { console.warn('Frame gagal dimuat', e); }
+        }
+        let W = f.w || 1200, H = f.h || 1800;
+        if (img) { W = img.naturalWidth; H = img.naturalHeight; }
+        let slots = null, holes = false;
+        if (img) {
+          try {
+            const det = detectSlots(img);
+            if (det) { slots = det.slots; holes = det.holes; }
+          } catch (e) { console.warn('Deteksi kotak gagal, pakai posisi cadangan', e); }
+        }
+        if (!slots) slots = percentSlots(f, W, H);
+        // holes=true  : kotak transparan -> foto di bawah frame
+        // holes=false : kotak putih solid -> foto ditempel DI ATAS frame (inilah yang sebelumnya tertutup)
+        f._layout = { W, H, slots, holes, img, detected: !!slots && !!img };
+        return f._layout;
+      })();
+      return f._preparing;
+    }
+
+    function drawCover(ctx, src, sw0, sh0, x, y, w, h) {
+      const ir = sw0 / sh0, cr = w / h;
+      let sx = 0, sy = 0, sw = sw0, sh = sh0;
+      if (ir > cr) { sw = sh0 * cr; sx = (sw0 - sw) / 2; }
+      else { sh = sw0 / cr; sy = (sh0 - sh) / 2; }
+      ctx.drawImage(src, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    // Gambar frame + foto ke canvas. drawables = 6 canvas/gambar (boleh null)
+    async function drawFrame(target, drawables, maxW) {
+      const f = state.selectedFrame;
+      const L = await prepareFrame(f);
+      const s = Math.min(1, maxW / L.W);
+      const cw = Math.round(L.W * s), ch = Math.round(L.H * s);
+      target.width = cw; target.height = ch;
+      const ctx = target.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const drawTemplate = () => { if (L.img) ctx.drawImage(L.img, 0, 0, cw, ch); };
+      if (!L.holes) drawTemplate();
+
+      L.slots.forEach((r, i) => {
+        const x = r.x * s, y = r.y * s, w = r.w * s, h = r.h * s;
+        const d = drawables[i];
+        if (d) {
+          drawCover(ctx, d, d.width, d.height, x, y, w, h);
+        } else {
+          ctx.fillStyle = '#eceef1';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#a3a8b1';
+          ctx.font = `600 ${Math.max(14, w * 0.18)}px Outfit, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(i + 1), x + w / 2, y + h / 2);
+        }
+      });
+
+      if (L.holes) drawTemplate();
+      if (!L.img) {
+        ctx.fillStyle = '#16181d';
+        ctx.font = `700 ${Math.round(ch * 0.025)}px Outfit, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText('REEBOOTH', cw / 2, ch - ch * 0.03);
+      }
+      return target;
+    }
+
+    let liveRenderId = 0;
+    async function renderLive() {
+      const id = ++liveRenderId;
+      const arr = [];
+      for (let i = 0; i < 6; i++) arr.push(state.shotCanvases[i] || null);
+      await drawFrame($('canvas-live'), arr, 420);
+      if (id !== liveRenderId) return;
+    }
+
+    /* ================= KONFIGURASI & LANGKAH ================= */
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/public/config', { cache: 'no-store' });
+        const json = await res.json();
+        if (json.ok) {
+          state.config = json;
+          applyWallpaper(json.wallpaper_url);
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function applyWallpaper(url) {
+      const bg = $('wallpaper-bg');
+      if (!url) { bg.style.backgroundImage = ''; document.body.classList.add('no-wallpaper'); return; }
+      const img = new Image();
+      img.onload = () => {
+        bg.style.backgroundImage = `url("${url}")`;
+        document.body.classList.remove('no-wallpaper');
+      };
+      img.onerror = () => console.warn('Wallpaper gagal dimuat:', url);
+      img.src = url;
+    }
+
+    function showStep(n) {
+      ['view-token', 'view-customer', 'view-frame', 'view-shoot', 'view-pick', 'view-finish']
+        .forEach((id, idx) => $(id).classList.toggle('active', idx === n - 1));
+      for (let i = 1; i <= 5; i++) {
+        const el = $('st-' + i);
+        el.classList.remove('active', 'done');
+        if (i < n) el.classList.add('done');
+        else if (i === Math.min(n, 5)) el.classList.add('active');
+      }
+      document.body.classList.toggle('shooting', n === 4);
+      document.body.classList.toggle('wide', n === 4);
+      if (n === 4) { updateGuide(); renderLive(); }
+      window.scrollTo({ top: 0 });
+    }
+
+    function showErr(id, msg) {
+      const el = $(id);
+      el.textContent = msg;
+      el.style.display = msg ? 'block' : 'none';
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      let json;
+      try { json = await res.json(); } catch { throw new Error('Respons server tidak valid (' + res.status + ')'); }
+      return json;
+    }
+
+    async function handleRedeem() {
+      const code = $('token-input').value.trim();
+      showErr('err-token', '');
+      if (!code) return showErr('err-token', 'Masukkan kode token terlebih dahulu.');
+      const btn = $('btn-redeem');
+      btn.disabled = true;
+      try {
+        const json = await postJson('/api/public/redeem', { code });
+        if (!json.ok) return showErr('err-token', json.error || 'Token hangus');
+        state.session = json.session;
+        state.token = json.token;
+        const info = $('hdr-info');
+        const t = json.token;
+        info.textContent = `${t.tema || 'Classic'}, ${t.people_count || 1} orang`;
+        info.style.display = 'inline-block';
+        startSessionCountdown(json.session.ends_at);
+        renderFrames();
+        showStep(2);
+      } catch (e) {
+        showErr('err-token', 'Gagal terhubung ke server');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function startSessionCountdown(endsAt) {
+      const el = $('hdr-timer');
+      el.style.display = 'inline-block';
+      clearInterval(state.timerInterval);
+      const tick = () => {
+        const diff = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
+        el.textContent = `Sisa ${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
+        el.classList.toggle('low', diff <= 60);
+      };
+      tick();
+      state.timerInterval = setInterval(tick, 1000);
+    }
+
+    async function handleSaveCustomer() {
+      const name = $('cust-name').value.trim();
+      const wa = $('cust-wa').value.trim();
+      showErr('err-customer', '');
+      if (!name || !wa) return showErr('err-customer', 'Nama dan nomor WhatsApp wajib diisi.');
+      const btn = $('btn-save-cust');
+      btn.disabled = true;
+      try {
+        const json = await postJson('/api/public/session', {
+          session_id: state.session.id, customer_name: name, customer_whatsapp: wa, step: 'frame',
+        });
+        if (!json.ok) return showErr('err-customer', json.error);
+        state.session = json.session;
+        const badge = $('hdr-customer');
+        badge.textContent = name;
+        badge.style.display = 'inline-block';
+        showStep(3);
+      } catch (e) {
+        showErr('err-customer', 'Gagal menyimpan data pelanggan');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ================= PILIH FRAME ================= */
+    function framesForToken() {
+      const all = state.config.frames || [];
+      const tema = String((state.token && state.token.tema) || '').toLowerCase();
+      const match = all.filter(f => String(f.tema || '').toLowerCase() === tema);
+      return match.length ? match : all;
+    }
+
+    function escHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    function renderFrames() {
+      const grid = $('frames-grid');
+      let frames = framesForToken();
+      if (frames.length === 0) {
+        frames = [{ id: 'default-4r', name: 'REEBOOTH 4R Classic', tema: (state.token && state.token.tema) || 'Classic', image_url: '', w: 1200, h: 1800, cols: 2, rows: 3, pad_top: 6, pad_side: 5, pad_bottom: 8, gap: 3, shots: 10 }];
+      }
+      const tema = state.token && state.token.tema;
+      $('frame-sub').textContent = tema ? `Frame untuk tema ${tema}. Pilih satu, lalu tekan Mulai foto.` : 'Pilih satu frame, lalu tekan Mulai foto.';
+      grid.innerHTML = '';
+      frames.forEach((f) => {
+        const div = document.createElement('div');
+        div.className = 'frame-card';
+        const thumb = f.image_url || generateDefault4RPreview();
+        div.innerHTML = `
+          <img src="${escHtml(thumb)}" alt="${escHtml(f.name)}" ${f.image_url ? 'crossorigin="anonymous"' : ''} />
+          <div class="fname">${escHtml(f.name)}</div>
+          <div class="ftema">Tema ${escHtml(f.tema)}</div>`;
+        div.onclick = () => {
+          document.querySelectorAll('.frame-card').forEach(c => c.classList.remove('selected'));
+          div.classList.add('selected');
+          state.selectedFrame = f;
+          $('btn-start-photo').disabled = false;
+          prepareFrame(f); // siapkan lebih awal agar tidak menunggu
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    function generateDefault4RPreview() {
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 600;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 400, 600);
+      ctx.fillStyle = '#e2e5ea';
+      const padX = 24, padTop = 36, padBot = 54, gap = 14;
+      const cellW = (400 - padX * 2 - gap) / 2, cellH = (600 - padTop - padBot - gap * 2) / 3;
+      for (let r = 0; r < 3; r++) for (let col = 0; col < 2; col++) ctx.fillRect(padX + col * (cellW + gap), padTop + r * (cellH + gap), cellW, cellH);
+      ctx.fillStyle = '#16181d'; ctx.font = '700 20px Outfit, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('REEBOOTH', 200, 582);
+      return c.toDataURL('image/png');
+    }
+
+    async function handleStartPhoto() {
+      if (!state.selectedFrame) return;
+      const btn = $('btn-start-photo');
+      btn.disabled = true;
+      showErr('err-frame', '');
+      try {
+        await prepareFrame(state.selectedFrame);
+        await initCamera();
+        postJson('/api/public/session', {
+          session_id: state.session.id,
+          frame_id: state.selectedFrame.id === 'default-4r' ? null : state.selectedFrame.id,
+          frame_name: state.selectedFrame.name,
+          tema: state.selectedFrame.tema,
+          start_photo: true,
+        }).catch(() => {});
+        showStep(4);
+      } catch (e) {
+        showErr('err-frame', 'Gagal membuka kamera: ' + e.message + '. Pastikan izin kamera diizinkan.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ================= KAMERA ================= */
+    async function initCamera() {
+      if (state.mediaStream) return;
+      state.mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' },
+        audio: false,
+      });
+      $('webcam').srcObject = state.mediaStream;
+    }
+
+    function stopCamera() {
+      if (state.mediaStream) { state.mediaStream.getTracks().forEach(t => t.stop()); state.mediaStream = null; }
+    }
+
+    function setZoom(z) {
+      state.zoom = z;
+      $('webcam').style.transform = `scale(${-z}, ${z})`;
+      document.querySelectorAll('#zoom-group button').forEach(b => b.classList.toggle('on', Number(b.dataset.z) === z));
+    }
+
+    // Garis panduan = bagian yang benar-benar masuk ke satu kotak frame
+    function updateGuide() {
+      const f = state.selectedFrame;
+      const guide = $('crop-guide'), box = $('camera-box');
+      if (!f || !f._layout) { guide.style.display = 'none'; return; }
+      const sl = f._layout.slots;
+      const ar = sl.reduce((a, r) => a + r.w / r.h, 0) / sl.length;
+      const bw = box.clientWidth, bh = box.clientHeight;
+      if (!bw || !bh) return;
+      let gh = bh * 0.94, gw = gh * ar;
+      if (gw > bw * 0.96) { gw = bw * 0.96; gh = gw / ar; }
+      guide.style.display = 'block';
+      guide.style.width = gw + 'px';
+      guide.style.height = gh + 'px';
+    }
+    window.addEventListener('resize', updateGuide);
+
+    // Ambil gambar persis seperti yang terlihat di kotak kamera (termasuk zoom)
+    function grabFrame() {
+      const video = $('webcam'), box = $('camera-box');
+      const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+      const boxAR = box.clientWidth / box.clientHeight;
+      let sw = vw, sh = vh;
+      if (vw / vh > boxAR) sw = vh * boxAR; else sh = vw / boxAR;
+      sw /= state.zoom; sh /= state.zoom;
+      const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+      const outW = Math.min(1600, Math.round(sw));
+      const outH = Math.round(outW * sh / sw);
+      const canvas = document.createElement('canvas');
+      canvas.width = outW; canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(outW, 0); ctx.scale(-1, 1);
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
+      return canvas;
+    }
+
+    async function captureWithCountdown() {
+      if (state.shots.length >= 10 || state.capturing) return;
+      state.capturing = true;
+      $('btn-capture').disabled = true;
+      const sec = state.config.countdown_seconds || 3;
+      const overlay = $('countdown-overlay');
+      overlay.style.display = 'grid';
+      for (let i = sec; i > 0; i--) {
+        overlay.textContent = i;
+        await new Promise(r => setTimeout(r, 850));
+      }
+      overlay.style.display = 'none';
+      const flash = $('flash-fx');
+      flash.style.opacity = '0.9';
+      setTimeout(() => { flash.style.opacity = '0'; }, 120);
+
+      const canvas = grabFrame();
+      state.shotCanvases.push(canvas);
+      state.shots.push(canvas.toDataURL('image/jpeg', 0.88));
+      state.capturing = false;
+      renderShots();
+    }
+
+    async function autoShootRemaining() {
+      if (state.autoShooting) return;
+      state.autoShooting = true;
+      $('btn-auto-shoot').disabled = true;
+      while (state.shots.length < 10) {
+        await captureWithCountdown();
+        await new Promise(r => setTimeout(r, 500));
+      }
+      state.autoShooting = false;
+      $('btn-auto-shoot').disabled = false;
+    }
+
+    function renderShots() {
+      const c = state.shots.length;
+      $('shot-count').textContent = c;
+      $('btn-capture').disabled = c >= 10;
+      $('btn-to-pick').disabled = c < 6;
+      const wrap = $('shots-thumbs');
+      wrap.innerHTML = '';
+      state.shots.forEach((src, i) => {
+        const div = document.createElement('div');
+        div.className = 'shot-thumb';
+        div.innerHTML = `<img src="${src}" alt="" /><span class="num">${i + 1}</span>`;
+        wrap.appendChild(div);
+      });
+      renderLive();
+      if (c >= 10 && !window._donePop) { window._donePop = true; setTimeout(() => $("m-done").classList.add("open"), 500); }
+    }
+
+    /* ================= EDIT FOTO ================= */
+    const ed = { edits: {}, active: 0 };
+    const getEdit = (si) => ed.edits[si] || (ed.edits[si] = { zoom: 1, ox: 0, oy: 0 });
+    function makeEdited(src, slot, e) {
+      const w = Math.round(slot.w), h = Math.round(slot.h);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const sc = Math.max(w / src.width, h / src.height) * e.zoom;
+      const dw = src.width * sc, dh = src.height * sc;
+      const mx = (dw - w) / 2 / w, my = (dh - h) / 2 / h;
+      e.ox = Math.max(-mx, Math.min(mx, e.ox)); e.oy = Math.max(-my, Math.min(my, e.oy));
+      c.getContext('2d').drawImage(src, (w - dw) / 2 + e.ox * w, (h - dh) / 2 + e.oy * h, dw, dh);
+      return c;
+    }
+    async function pickedDrawables() {
+      const L = await prepareFrame(state.selectedFrame);
+      return [0, 1, 2, 3, 4, 5].map(i => {
+        const si = state.pickedIndices[i];
+        return si === undefined ? null : makeEdited(state.shotCanvases[si], L.slots[i], getEdit(si));
+      });
+    }
+    function goToPickStep() {
+      state.pickedIndices = state.shots.slice(0, 6).map((_, i) => i);
+      ed.active = 0; stopCamera(); renderPickGrid(); showStep(5);
+    }
+    let prevId = 0;
+    async function refreshPreview() {
+      const id = ++prevId; const arr = await pickedDrawables();
+      if (id === prevId) await drawFrame($('canvas-4r'), arr, 520);
+    }
+    async function renderEditor() {
+      const cv = $('edit-canvas'), si = state.pickedIndices[ed.active];
+      const L = await prepareFrame(state.selectedFrame), slot = L.slots[ed.active];
+      cv.width = 440; cv.height = Math.round(440 * slot.h / slot.w);
+      const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+      if (si === undefined) return;
+      const e = getEdit(si);
+      ctx.drawImage(makeEdited(state.shotCanvases[si], slot, e), 0, 0, cv.width, cv.height);
+      $('zoom-range').value = e.zoom;
+    }
+    function renderPickGrid() {
+      const grid = $('pick-grid'); grid.innerHTML = '';
+      state.shots.forEach((src, i) => {
+        const pos = state.pickedIndices.indexOf(i);
+        const div = document.createElement('div');
+        div.className = 'pick-item' + (pos !== -1 ? ' picked' : '');
+        div.innerHTML = `<img src="${src}" alt="" />${pos !== -1 ? `<span class="pick-badge">${pos + 1}</span>` : ''}`;
+        div.onclick = () => {
+          const idx = state.pickedIndices.indexOf(i);
+          if (idx !== -1) state.pickedIndices.splice(idx, 1);
+          else if (state.pickedIndices.length < 6) state.pickedIndices.push(i);
+          renderPickGrid();
+        };
+        grid.appendChild(div);
+      });
+      $('slot-tabs').innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<button class="${i === ed.active ? 'on' : ''}" onclick="ed.active=${i};renderPickGrid()">Kotak ${i + 1}</button>`).join('');
+      $('picked-count').textContent = state.pickedIndices.length;
+      $('btn-finish-upload').disabled = state.pickedIndices.length !== 6;
+      renderEditor(); refreshPreview();
+    }
+    function setEditZoom(z) {
+      const si = state.pickedIndices[ed.active]; if (si === undefined) return;
+      getEdit(si).zoom = Math.max(1, Math.min(3, z)); renderEditor(); refreshPreview();
+    }
+    function nudgeZoom(d) { const si = state.pickedIndices[ed.active]; if (si !== undefined) setEditZoom(getEdit(si).zoom + d); }
+    function resetEdit() { const si = state.pickedIndices[ed.active]; if (si !== undefined) { ed.edits[si] = { zoom: 1, ox: 0, oy: 0 }; renderEditor(); refreshPreview(); } }
+    (function () {
+      const cv = $('edit-canvas'); let drag = null;
+      cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => {
+        if (!drag) return; const si = state.pickedIndices[ed.active]; if (si === undefined) return;
+        const r = cv.getBoundingClientRect(), ee = getEdit(si);
+        ee.ox += (e.clientX - drag.x) / r.width; ee.oy += (e.clientY - drag.y) / r.height;
+        drag = { x: e.clientX, y: e.clientY }; renderEditor(); refreshPreview();
+      });
+      cv.addEventListener('pointerup', () => { drag = null; });
+    })();
+    function openUploadConfirm() { $('m-confirm').classList.add('open'); }
+
+    async function renderFinalFrame() {
+      const arr = await pickedDrawables();
+      const off = document.createElement('canvas');
+      await drawFrame(off, arr, 2400);
+      state.finalFrameDataUrl = off.toDataURL('image/jpeg', 0.92);
+    }
+
+    /* ================= UPLOAD & SELESAI ================= */
+    async function uploadFile(filename, data) {
+      const j = await postJson('/api/public/upload', { session_id: state.session.id, filename, mime_type: 'image/jpeg', data });
+      if (!j.ok) throw new Error(j.error || 'Upload gagal');
+      return j;
+    }
+    function setProg(text, pct) { $('up-text').textContent = text; $('up-bar').style.width = pct + '%'; }
+
+    async function handleUploadAndFinish() {
+      const custName = (state.session.customer_name || 'Pelanggan').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const total = state.shots.length + 1;
+      let uploaded = 0, driveUrl = state.session.drive_folder_url || '';
+      $('m-upload').classList.add('open'); $('upload-progress').style.display = 'none';
+      try {
+        setProg('Menyusun frame...', 3);
+        await renderFinalFrame();
+        setProg(`Mengunggah frame (1/${total})...`, 8);
+        let j = await uploadFile(`${custName}_Frame_4R.jpg`, state.finalFrameDataUrl);
+        if (j.drive_folder_url) driveUrl = j.drive_folder_url;
+        uploaded++;
+        for (let i = 0; i < state.shots.length; i++) {
+          setProg(`Mengunggah foto ${i + 1} (${uploaded + 1}/${total})...`, 8 + (uploaded / total) * 88);
+          j = await uploadFile(`${custName}_Foto_${String(i + 1).padStart(2, '0')}.jpg`, state.shots[i]);
+          if (j.drive_folder_url) driveUrl = j.drive_folder_url;
+          uploaded++;
+        }
+        const jFin = await postJson('/api/public/finish', { session_id: state.session.id });
+        if (jFin.drive_folder_url) driveUrl = jFin.drive_folder_url;
+        setProg('Selesai!', 100);
+        $('fin-name').textContent = state.session.customer_name || 'Pelanggan';
+        const prints = Number(state.token && state.token.extra_prints || 0);
+        $('fin-print').textContent = prints > 0 ? `Jumlah cetak frame: ${1 + prints} lembar.` : '';
+        const qrEl = $('qr-container'); qrEl.innerHTML = '';
+        new QRCode(qrEl, { text: driveUrl || window.location.href, width: 240, height: 240 });
+        setTimeout(() => { $('m-upload').classList.remove('open'); showStep(6); }, 600);
+      } catch (e) {
+        $('m-upload').classList.remove('open');
+        const box = $('upload-progress'); box.textContent = 'Gagal mengunggah: ' + e.message + '. Silakan coba lagi.'; box.style.display = 'block';
+      }
+    }
+
+    function downloadFrameLocal() {
+      const a = document.createElement('a');
+      const custName = (state.session?.customer_name || 'REEBOOTH').replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.href = state.finalFrameDataUrl;
+      a.download = `${custName}_Frame_4R.jpg`;
+      a.click();
+    }
+
+    $('token-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleRedeem(); });
+    loadConfig();
+  </script>
+</body>
+</html>
