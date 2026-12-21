@@ -106,7 +106,7 @@ module.exports = async function handler(req, res) {
         const addons = await getAddonPrices();
         const peopleCount = clampInt(b.people_count, 1, 20);
         const timeBlocks = clampInt(b.extra_time_blocks, 0, 12);
-        const extraPrints = clampInt(b.extra_prints, 0, 20);
+        const extraPrints = 0; // tambah cetak sekarang dipilih pelanggan di aplikasi
         const extraMinutes = timeBlocks * TIME_BLOCK_MINUTES;
         const pricePerPerson = Number(theme.price_per_person || 0);
 
@@ -131,6 +131,7 @@ module.exports = async function handler(req, res) {
             extra_print_price: addons.print_price,
             price,
             max_uses: 1,
+            created_by: `${user.username} (${user.role === 'owner' ? 'Owner' : 'Admin'})`,
             duration_minutes: BASE_DURATION_MINUTES + extraMinutes,
             active: true,
           },

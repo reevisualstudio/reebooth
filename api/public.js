@@ -19,6 +19,7 @@ module.exports = async function handler(req, res) {
         wallpaper_url: settings.wallpaper_url || '',
         countdown_seconds: Number(settings.countdown_seconds || 3),
         frames: frames || [],
+        print_price: Number(settings.addon_print_price || 10000),
       });
     }
 
@@ -78,6 +79,15 @@ module.exports = async function handler(req, res) {
       if (b.frame_name !== undefined) updateBody.frame_name = b.frame_name;
       if (b.tema !== undefined) updateBody.tema = b.tema;
       if (b.step !== undefined) updateBody.step = b.step;
+
+      // Tambah cetak: harga dihitung di server, aman jika dikirim ulang
+      if (b.extra_prints !== undefined && sess.status === 'active') {
+        const n = Math.min(20, Math.max(0, Math.floor(Number(b.extra_prints) || 0)));
+        const p = await sbFetch('settings?key=eq.addon_print_price&limit=1');
+        const unit = Number((p && p[0] && p[0].value) || 10000);
+        updateBody.extra_prints = n;
+        updateBody.price = Math.max(0, Number(sess.price || 0) + (n - Number(sess.extra_prints || 0)) * unit);
+      }
 
       if (b.start_photo === true && !sess.photo_started_at) {
         updateBody.photo_started_at = new Date().toISOString();
