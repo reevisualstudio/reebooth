@@ -159,6 +159,8 @@
       .logo-login{display:block;height:24px;margin:0 auto 26px;}
     .logo-side{display:block;height:15px;width:auto;align-self:flex-start;margin:0 10px 22px;}
     @media (max-width:860px){.logo-side{flex-basis:100%;object-fit:contain;object-position:left;margin-bottom:8px;}}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px;}
+    @keyframes spn{to{transform:rotate(360deg)}}
   </style>
 </head>
 <body>
@@ -365,15 +367,16 @@
           <div class="field"><label>Status</label><select id="mo-paid"><option value="1">Selesai (lunas)</option><option value="0">Belum</option></select></div>
         </div>
         <div class="field"><label>Catatan</label><input id="mo-note" /></div>
-        <button class="btn" onclick="saveManual()">Buat antrean &amp; struk</button></div>
+        <div id="mo-preview" class="card" style="background:#f4f5fa;margin:12px 0;"></div>
+        <button class="btn" id="btn-manual" onclick="saveManual()">Buat antrean &amp; struk</button></div>
         <div class="card" style="padding:8px;margin-top:16px;"><div class="table-wrap"><table>
-          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th>Token</th><th></th></tr></thead>
+          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th></th></tr></thead>
           <tbody id="tbody-manual"></tbody></table></div></div>
       </section>
 
       <section class="panel" id="tab-employees">
         <div class="panel-header"><h2>Karyawan</h2></div>
-        <div class="card"><div class="row" style="gap:8px;"><input id="emp-new" placeholder="Nama karyawan baru" style="max-width:280px;" /><button class="btn" onclick="addEmployee()">Tambah karyawan</button></div></div>
+        <div class="card"><div class="row" style="gap:8px;"><input id="emp-new" placeholder="Nama karyawan baru" style="max-width:280px;" /><button class="btn" id="btn-emp" onclick="addEmployee()">Tambah karyawan</button></div></div>
         <div class="card"><h3 style="margin-top:0;">Catat kerja</h3><div class="grid-3" style="gap:12px;">
           <div class="field"><label>Nama</label><select id="wl-emp"></select></div>
           <div class="field"><label>Tanggal kerja</label><input id="wl-date" type="date" /></div>
@@ -381,7 +384,7 @@
           <div class="field"><label>Overtime (jam)</label><input id="wl-ot" type="number" min="0" step="0.5" value="0" /></div>
           <div class="field"><label>Bonus (Rp)</label><input id="wl-bonus" type="number" min="0" value="0" /></div>
           <div class="field"><label>Catatan</label><input id="wl-note" /></div>
-        </div><button class="btn" onclick="addWorkLog()">Simpan</button>
+        </div><button class="btn" id="btn-wl" onclick="addWorkLog()">Simpan</button>
         <p class="small muted">Tarif: 7 jam kerja = Rp50.000, 3 jam overtime = Rp15.000, bonus manual.</p></div>
         <div class="panel-header"><div class="row" style="gap:8px;"><select id="emp-filter" style="width:auto;" onchange="loadEmployees()"></select><input type="month" id="emp-month" style="width:auto;" onchange="loadEmployees()" /></div>
           <button class="btn btn-ghost" onclick="downloadSlip()">Unduh slip gaji PDF</button></div>
@@ -650,23 +653,43 @@
     let themeCache = [];
     async function loadManual() {
       const [t, m] = await Promise.all([api('/api/admin/themes'), api('/api/admin/manual')]);
+      addons = t.addons || addons;
       themeCache = (t.themes || []).filter(x => x.active !== false);
       $('mo-tema').innerHTML = themeCache.map(x => `<option>${esc(x.name)}</option>`).join('');
       moTheme();
       $('tbody-manual').innerHTML = (m.orders || []).map(o => `<tr><td class="small">${new Date(o.created_at).toLocaleString('id-ID')}</td>
         <td><strong>${esc(o.customer_name)}</strong><div class="small muted">${esc(o.customer_whatsapp || '')}</div></td><td>${esc(o.tema)}</td>
         <td class="num">${rp(o.price)}</td><td>${o.payment_method.toUpperCase()} · ${o.paid ? '<span class="badge b-info">Selesai</span>' : '<span class="badge b-warn">Belum</span>'}</td>
-        <td><code>${esc(o.token_code || '')}</code></td>
         <td><button class="btn btn-ghost" onclick='showReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Struk</button>
-        <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Belum ada antrean manual</td></tr>';
+        <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada antrean manual</td></tr>';
     }
-    function moTheme() { const t = themeCache.find(x => x.name === $('mo-tema').value); if (t) $('mo-dur').value = t.duration_minutes || 10; }
-    async function saveManual() {
+    function moTheme() { const t = themeCache.find(x => x.name === $('mo-tema').value); if (t) $('mo-dur').value = t.duration_minutes || 10; moPreview(); }
+    function moPreview() {
+      const t = themeCache.find(x => x.name === $('mo-tema').value);
+      const people = Math.max(1, +$('mo-people').value || 1), blocks = Math.max(0, +$('mo-time').value || 0);
+      const per = t ? Number(t.price_per_person) : 0, total = people * per + blocks * addons.time_price;
+      const row = (a, b) => `<div style="display:flex;justify-content:space-between;gap:12px;"><span class="muted">${a}</span><strong>${b}</strong></div>`;
+      $('mo-preview').innerHTML = `<div class="small muted" style="margin-bottom:6px;">PREVIEW STRUK</div>`
+        + row('Nama', esc($('mo-name').value || '-')) + row('WhatsApp', esc($('mo-wa').value || '-')) + row('Tema', esc($('mo-tema').value || '-'))
+        + row('Jumlah orang', `${people} × ${rp(per)}`) + row('Durasi foto', `${+$('mo-dur').value || 0} menit`)
+        + row('Tambahan waktu', blocks ? `${blocks * addons.time_minutes} menit · ${rp(blocks * addons.time_price)}` : '-')
+        + row('Pembayaran', `${$('mo-pay').value.toUpperCase()} · ${$('mo-paid').value === '1' ? 'Selesai' : 'Belum'}`)
+        + (($('mo-note').value) ? row('Catatan', esc($('mo-note').value)) : '')
+        + `<div style="border-top:1px dashed #999;margin:8px 0;"></div>` + row('TOTAL', `<span style="font-size:20px;">${rp(total)}</span>`);
+    }
+    document.addEventListener('input', (e) => { if (e.target.id && e.target.id.startsWith('mo-')) moPreview(); });
+    // Tombol loading: nonaktif + teks "Memproses..." selama proses berjalan
+    async function withLoading(btn, fn) {
+      const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Memproses...';
+      try { await fn(); } finally { btn.disabled = false; btn.innerHTML = old; }
+    }
+    async function saveManual() { return withLoading($('btn-manual'), saveManualRun); }
+    async function saveManualRun() {
       try {
         const r = await api('/api/admin/manual', { method: 'POST', body: JSON.stringify({
           customer_name: $('mo-name').value, customer_whatsapp: $('mo-wa').value, tema: $('mo-tema').value, people_count: $('mo-people').value,
           photo_minutes: $('mo-dur').value, extra_time_blocks: $('mo-time').value, payment_method: $('mo-pay').value, paid: $('mo-paid').value === '1', note: $('mo-note').value }) });
-        ['mo-name', 'mo-wa', 'mo-note'].forEach(i => $(i).value = ''); $('mo-people').value = 1; $('mo-time').value = 0;
+        ['mo-name', 'mo-wa', 'mo-note'].forEach(i => $(i).value = ''); $('mo-people').value = 1; $('mo-time').value = 0; moPreview();
         loadManual(); showReceipt(r.order);
       } catch (e) { toast(e.message, true); }
     }
@@ -677,7 +700,7 @@
         `Tambahan waktu: ${o.extra_minutes} menit`, `Pembayaran: ${o.payment_method.toUpperCase()} (${o.paid ? 'Lunas' : 'Belum bayar'})`,
         `*Total: ${rp(o.price)}*`];
       if (o.note) L.push(`Catatan: ${o.note}`);
-      L.push('------------------------', `Kode token: *${o.token_code}*`, 'Masukkan kode ini di layar photobooth. Terima kasih!');
+      L.push('------------------------', 'Terima kasih sudah berfoto di ReeStudio!');
       return L.join('\n');
     }
     function showReceipt(o) {
@@ -711,8 +734,10 @@
         <td class="num">${rp(p.w)}</td><td class="num">${rp(p.o)}</td><td class="num">${rp(p.b)}</td><td class="num"><strong>${rp(p.t)}</strong></td>
         <td><button class="btn btn-ghost" onclick="delLog('${l.id}')">Hapus</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Belum ada data kerja</td></tr>';
     }
-    async function addEmployee() { try { await api('/api/admin/employees', { method: 'POST', body: JSON.stringify({ name: $('emp-new').value }) }); $('emp-new').value = ''; loadEmployees(); } catch (e) { toast(e.message, true); } }
-    async function addWorkLog() {
+    async function addEmployee() { return withLoading($('btn-emp'), addEmployeeRun); }
+    async function addEmployeeRun() { try { await api('/api/admin/employees', { method: 'POST', body: JSON.stringify({ name: $('emp-new').value }) }); $('emp-new').value = ''; loadEmployees(); } catch (e) { toast(e.message, true); } }
+    async function addWorkLog() { return withLoading($('btn-wl'), addWorkLogRun); }
+    async function addWorkLogRun() {
       try { await api('/api/admin/worklogs', { method: 'POST', body: JSON.stringify({ employee_id: $('wl-emp').value, work_date: $('wl-date').value, work_hours: $('wl-hours').value, overtime_hours: $('wl-ot').value, bonus: $('wl-bonus').value, note: $('wl-note').value }) });
         $('wl-ot').value = 0; $('wl-bonus').value = 0; $('wl-note').value = ''; toast('Tersimpan'); loadEmployees(); } catch (e) { toast(e.message, true); }
     }
