@@ -54,7 +54,7 @@ function calcGrowth(current, previous) {
 
 module.exports = async function handler(req, res) {
   const route = String((req.query && req.query.route) || '').replace(/^\/+/, '');
-  const ownerOnly = ['users', 'employees', 'worklogs', 'quota'].includes(route) || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
+  const ownerOnly = ['users', 'employees', 'worklogs', 'quota', 'frames'].includes(route) || (route === 'themes' && req.method !== 'GET') || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
   const user = requireAuth(req, res, ownerOnly ? 'owner' : null);
   if (!user) return;
 
