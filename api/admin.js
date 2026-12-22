@@ -417,6 +417,22 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    if (route === 'sendwa') {
+      if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
+      const b = await readBody(req);
+      const token = process.env.FONNTE_TOKEN || '';
+      if (!token) return res.status(400).json({ ok: false, error: 'FONNTE_TOKEN belum diisi di Vercel' });
+      let target = String(b.target || '').replace(/\D/g, '');
+      if (target.startsWith('62')) target = '0' + target.slice(2);
+      if (target.length < 9) return res.status(400).json({ ok: false, error: 'Nomor WhatsApp pelanggan tidak valid' });
+      const fd = new FormData();
+      fd.append('target', target); fd.append('message', String(b.message || '')); fd.append('countryCode', '62');
+      const r = await fetch('https://api.fonnte.com/send', { method: 'POST', headers: { Authorization: token }, body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!j.status) return res.status(502).json({ ok: false, error: 'WhatsApp gagal terkirim: ' + (j.reason || 'tidak ada respons dari Fonnte') });
+      return res.status(200).json({ ok: true });
+    }
+
     if (route === 'manual') {
       if (req.method === 'GET') return res.status(200).json({ ok: true, orders: await sbFetch('manual_orders?order=created_at.desc&limit=100') });
       const b = await readBody(req);
