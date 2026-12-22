@@ -54,7 +54,7 @@ function calcGrowth(current, previous) {
 
 module.exports = async function handler(req, res) {
   const route = String((req.query && req.query.route) || '').replace(/^\/+/, '');
-  const ownerOnly = ['users', 'employees', 'worklogs', 'quota', 'frames'].includes(route) || (route === 'themes' && req.method !== 'GET') || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
+  const ownerOnly = ['users', 'employees', 'worklogs', 'quota', 'frames', 'settings'].includes(route) || (route === 'themes' && req.method !== 'GET') || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
   const user = requireAuth(req, res, ownerOnly ? 'owner' : null);
   if (!user) return;
 
@@ -394,7 +394,10 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ ok: true, employee: c[0] });
       }
       if (req.method === 'PATCH') {
-        await sbFetch(`employees?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: { whatsapp: String(b.whatsapp || '').trim() || null } });
+        const upd = {};
+        if (b.name !== undefined && String(b.name).trim()) upd.name = String(b.name).trim();
+        if (b.whatsapp !== undefined) upd.whatsapp = String(b.whatsapp || '').trim() || null;
+        await sbFetch(`employees?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: upd });
         return res.status(200).json({ ok: true });
       }
       if (req.method === 'DELETE') {
@@ -423,6 +426,12 @@ module.exports = async function handler(req, res) {
           work_hours: Math.max(0, Number(b.work_hours) || 0), overtime_hours: Math.max(0, Number(b.overtime_hours) || 0),
           bonus: Math.round(Math.max(0, Number(b.bonus) || 0)), note: b.note ? String(b.note).trim() : null, created_by: user.username } });
         return res.status(200).json({ ok: true, log: c[0] });
+      }
+      if (req.method === 'PATCH') {
+        await sbFetch(`work_logs?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: {
+          work_date: b.work_date, work_hours: Math.max(0, Number(b.work_hours) || 0), overtime_hours: Math.max(0, Number(b.overtime_hours) || 0),
+          bonus: Math.round(Math.max(0, Number(b.bonus) || 0)), note: b.note ? String(b.note).trim() : null } });
+        return res.status(200).json({ ok: true });
       }
       if (req.method === 'DELETE') {
         await sbFetch(`work_logs?id=eq.${encodeURIComponent(req.query.id || b.id)}`, { method: 'DELETE' });
@@ -611,6 +620,14 @@ module.exports = async function handler(req, res) {
           },
         });
         return res.status(201).json({ ok: true, expense: created[0] });
+      }
+      if (req.method === 'PATCH') {
+        const b = await readBody(req);
+        if (!b.id || !b.item_name) return res.status(400).json({ ok: false, error: 'Nama barang wajib diisi' });
+        await sbFetch(`expenses?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: {
+          item_name: String(b.item_name).trim(), unit: String(b.unit || 'pcs').trim(), price: Math.max(0, Number(b.price) || 0),
+          note: b.note ? String(b.note).trim() : '', expense_date: b.expense_date } });
+        return res.status(200).json({ ok: true });
       }
       if (req.method === 'DELETE') {
         const id = req.query.id || (await readBody(req)).id;
