@@ -220,7 +220,8 @@
             <h2>Live monitor</h2>
             <div class="small muted">Diperbarui otomatis setiap 5 detik</div>
           </div>
-          <button class="btn btn-ghost btn-sm" onclick="loadMonitor()">Muat ulang</button>
+          <div class="row" style="gap:8px;"><button class="btn btn-ghost btn-sm" onclick="loadMonitor()">Muat ulang</button>
+            <button class="btn btn-danger btn-sm" id="btn-clear" style="display:none" onclick="clearMonitor(this)">Bersihkan layar</button></div>
         </div>
         <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
@@ -234,6 +235,7 @@
                   <th>File</th>
                   <th>Status</th>
                   <th>Tambah cetak</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody id="tbody-monitor"></tbody>
@@ -607,6 +609,7 @@
       $('lbl-user').textContent = currentUser.username;
       $('lbl-role').textContent = currentUser.role === 'owner' ? 'Owner' : 'Operator';
       ['nav-users', 'nav-exp', 'nav-emp'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
+      $('btn-clear').style.display = currentUser.role === 'owner' ? '' : 'none';
       $('rev-filter').style.display = currentUser.role === 'owner' ? 'flex' : 'none';
       const now = new Date();
       $('exp-month-filter').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -847,6 +850,15 @@
       return { badge: '<span class="badge b-active">Berjalan</span>', photoMs: ps ? now - ps : null, remainMs: ends - now, running: true };
     }
 
+    const wibStart = () => new Date(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10) + 'T00:00:00+07:00').getTime();
+    async function clearMonitor(btn) {
+      if (!confirm('Bersihkan layar? SEMUA antrean sebelum hari ini dihapus PERMANEN, termasuk dari laporan pendapatan. Tidak bisa dibatalkan.')) return;
+      await withLoading(btn, async () => { try { await api('/api/admin/monitor', { method: 'POST', body: '{}' }); toast('Layar dibersihkan'); await loadMonitor(); } catch (e) { toast(e.message, true); } });
+    }
+    async function delSession(id) {
+      if (!confirm('Hapus antrean ini? Pendapatannya ikut terhapus dari laporan.')) return;
+      try { await api('/api/admin/monitor?id=' + id, { method: 'DELETE' }); toast('Antrean dihapus'); loadMonitor(); } catch (e) { toast(e.message, true); }
+    }
     function renderMonitor() {
       const tb = $('tbody-monitor');
       if (!tb) return;
@@ -874,9 +886,10 @@
           <td class="num">${Number(s.files_uploaded || 0)}</td>
           <td>${v.badge}</td>
           <td>${cetak}</td>
+          <td>${currentUser.role === 'owner' ? `<button class="btn btn-danger btn-sm" onclick="delSession('${s.id}')">Hapus</button>` : ''}</td>
         </tr>`;
       });
-      if (!rows.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Belum ada sesi</td></tr>'; return; }
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">Belum ada sesi</td></tr>'; return; }
       if (tb.children.length !== rows.length || tb.querySelector('.empty')) {
         tb.innerHTML = rows.join('');
         Array.from(tb.children).forEach((tr, i) => { tr._h = rows[i]; });
