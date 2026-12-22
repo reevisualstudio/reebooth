@@ -498,14 +498,14 @@ module.exports = async function handler(req, res) {
         const addons = await getAddonPrices();
         const people = clampInt(b.people_count, 1, 20);
         const blocks = clampInt(b.extra_time_blocks, 0, 12);
-        const photoMin = clampInt(b.photo_minutes || theme.duration_minutes || BASE_DURATION_MINUTES, 1, 120);
+        const photoMin = clampInt(theme.duration_minutes || BASE_DURATION_MINUTES, 1, 120); // durasi selalu mengikuti tema
         const extraMin = blocks * TIME_BLOCK_MINUTES;
         const price = people * Number(theme.price_per_person || 0) + blocks * addons.time_price;
         const c = await sbFetch('manual_orders', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
           customer_name: name, customer_whatsapp: String(b.customer_whatsapp || '').trim(), tema: theme.name,
           people_count: people, photo_minutes: photoMin, extra_minutes: extraMin, price,
           payment_method: b.payment_method === 'qris' ? 'qris' : 'cash', paid: !!b.paid,
-          note: b.note ? String(b.note).trim() : null, token_code: null, created_by: user.username } });
+          note: b.note ? String(b.note).trim() : null, token_code: null, created_by: `${user.username} (${user.role === 'owner' ? 'Owner' : 'Admin'})` } });
         return res.status(200).json({ ok: true, order: c[0] });
       }
     }
