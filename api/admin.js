@@ -519,9 +519,21 @@ module.exports = async function handler(req, res) {
         const photoMin = clampInt(theme.duration_minutes || BASE_DURATION_MINUTES, 1, 120); // durasi selalu mengikuti tema
         const extraMin = blocks * TIME_BLOCK_MINUTES;
         const price = people * Number(theme.price_per_person || 0) + blocks * addons.time_price;
+        // Sesi tambahan (pelanggan 2 sesi atau lebih): tema, jumlah orang, menit sesi
+        const extras = []; let sessAdd = 0;
+        const list = Array.isArray(b.sessions) ? b.sessions.slice(0, 4) : [];
+        for (let i = 0; i < list.length; i++) {
+          const th2 = await sbFetch(`themes?name=eq.${encodeURIComponent(String(list[i].tema || ''))}&limit=1`);
+          const t2 = th2 && th2[0];
+          if (!t2) return res.status(400).json({ ok: false, error: `Tema sesi ${i + 2} tidak ditemukan` });
+          const ppl = clampInt(list[i].people, 1, 20), dur = Number(t2.duration_minutes || BASE_DURATION_MINUTES);
+          const mins = clampInt(list[i].minutes || dur, 1, 240), over = Math.max(0, Math.ceil((mins - dur) / TIME_BLOCK_MINUTES));
+          const amt = ppl * Number(t2.price_per_person || 0) + over * addons.time_price;
+          sessAdd += amt; extras.push({ label: `Sesi ${i + 2}: ${t2.name} (${ppl} orang, ${mins} menit)`, amount: amt });
+        }
         const c = await sbFetch('manual_orders', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
           customer_name: name, customer_whatsapp: String(b.customer_whatsapp || '').trim(), tema: theme.name,
-          people_count: people, photo_minutes: photoMin, extra_minutes: extraMin, price,
+          people_count: people, photo_minutes: photoMin, extra_minutes: extraMin, price: price + sessAdd, extras,
           payment_method: b.payment_method === 'qris' ? 'qris' : 'cash', paid: !!b.paid,
           note: b.note ? String(b.note).trim() : null, token_code: null, created_by: `${user.username} (${user.role === 'owner' ? 'Owner' : 'Admin'})` } });
         return res.status(200).json({ ok: true, order: c[0] });
