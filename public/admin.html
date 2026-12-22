@@ -169,6 +169,14 @@
     [data-theme="dark"] .card{box-shadow:none;}
   .sub{display:none;} .sub.active{display:block;} .subnav .btn.active{outline:2px solid var(--ink);}
     .nav-btn{display:flex;align-items:center;}
+  .mo-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;}
+    @media (max-width:980px){.mo-layout{grid-template-columns:1fr;}}
+    .receipt{position:sticky;top:16px;background:#fff3c4;color:#2b2b2b;font-family:"Courier New",ui-monospace,monospace;font-size:13px;padding:20px 18px 22px;border-radius:4px 4px 0 0;box-shadow:0 10px 24px rgba(120,90,0,.25);margin-bottom:10px;}
+    .receipt::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpolygon points='0,0 16,0 8,8' fill='%23fff3c4'/%3E%3C/svg%3E") repeat-x;}
+    .rc-head{text-align:center;font-weight:700;letter-spacing:.12em;} .rc-head img{height:16px;display:block;margin:0 auto 8px;} .rc-sub{font-weight:400;font-size:11px;letter-spacing:0;color:#6b5a1e;margin-top:2px;}
+    .rc-line{border-top:2px dashed #b89b3a;margin:10px 0;}
+    .rc-row{display:flex;justify-content:space-between;gap:10px;margin:4px 0;} .rc-row b{text-align:right;word-break:break-word;}
+    .rc-total{font-size:17px;} .rc-foot{text-align:center;font-size:11px;color:#6b5a1e;}
   </style>
 </head>
 <body>
@@ -304,21 +312,21 @@
       <!-- PENGELUARAN -->
       <section class="panel" id="tab-manual">
         <div class="panel-header"><h2>Manual input</h2></div>
-        <div class="card"><div class="grid-2" style="gap:12px;">
+        <div class="mo-layout"><div class="card" style="margin:0;"><div class="grid-2" style="gap:12px;">
           <div class="field"><label>Nama</label><input id="mo-name" /></div>
           <div class="field"><label>WhatsApp</label><input id="mo-wa" placeholder="08xxxxxxxxxx" /></div>
           <div class="field"><label>Tema</label><select id="mo-tema" onchange="moTheme()"></select></div>
           <div class="field"><label>Jumlah pelanggan</label><input id="mo-people" type="number" min="1" value="1" /></div>
-          <div class="field"><label>Durasi foto (menit)</label><input id="mo-dur" type="number" min="1" value="10" /></div>
+          <div class="field"><label>Durasi foto (menit, mengikuti tema)</label><input id="mo-dur" type="number" value="10" readonly /></div>
           <div class="field"><label>Tambahan waktu (per 5 menit)</label><input id="mo-time" type="number" min="0" value="0" /></div>
           <div class="field"><label>Pembayaran</label><select id="mo-pay"><option value="cash">Cash</option><option value="qris">QRIS</option></select></div>
           <div class="field"><label>Status</label><select id="mo-paid"><option value="1">Selesai (lunas)</option><option value="0">Belum</option></select></div>
         </div>
         <div class="field"><label>Catatan</label><input id="mo-note" /></div>
-        <div id="mo-preview" class="card" style="background:var(--soft);margin:12px 0;"></div>
         <button class="btn" id="btn-manual" onclick="saveManual()">Buat antrean &amp; struk</button></div>
+        <div id="mo-preview" class="receipt"></div></div>
         <div class="card" style="padding:8px;margin-top:16px;"><div class="table-wrap"><table>
-          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th></th></tr></thead>
+          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th>Diinput oleh</th><th></th></tr></thead>
           <tbody id="tbody-manual"></tbody></table></div></div>
       </section>
 
@@ -683,24 +691,27 @@
       $('tbody-manual').innerHTML = (m.orders || []).map(o => `<tr><td class="small">${new Date(o.created_at).toLocaleString('id-ID')}</td>
         <td><strong>${esc(o.customer_name)}</strong><div class="small muted">${esc(o.customer_whatsapp || '')}</div></td><td>${esc(o.tema)}</td>
         <td class="num">${rp(o.price)}</td><td>${o.payment_method.toUpperCase()} · ${o.paid ? '<span class="badge b-info">Selesai</span>' : '<span class="badge b-warn">Belum</span>'}</td>
+        <td>${esc(o.created_by || '-')}</td>
         <td><button class="btn btn-ghost" onclick='showReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Struk</button>
         <button class="btn btn-ghost" onclick='editOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Edit</button>
         <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button>
-        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada antrean manual</td></tr>';
+        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Belum ada antrean manual</td></tr>';
     }
-    function moTheme() { const t = themeCache.find(x => x.name === $('mo-tema').value); if (t) $('mo-dur').value = t.duration_minutes || 10; moPreview(); }
+    function moThemeObj() { const v = String($('mo-tema').value || '').trim(); return themeCache.find(x => String(x.name).trim() === v) || themeCache[0]; }
+    function moTheme() { const t = moThemeObj(); $('mo-dur').value = t ? (Number(t.duration_minutes) || 10) : 10; moPreview(); }
     function moPreview() {
-      const t = themeCache.find(x => x.name === $('mo-tema').value);
+      const t = moThemeObj();
       const people = Math.max(1, +$('mo-people').value || 1), blocks = Math.max(0, +$('mo-time').value || 0);
       const per = t ? Number(t.price_per_person) : 0, total = people * per + blocks * addons.time_price;
-      const row = (a, b) => `<div style="display:flex;justify-content:space-between;gap:12px;"><span class="muted">${a}</span><strong>${b}</strong></div>`;
-      $('mo-preview').innerHTML = `<div class="small muted" style="margin-bottom:6px;">PREVIEW STRUK</div>`
-        + row('Nama', esc($('mo-name').value || '-')) + row('WhatsApp', esc($('mo-wa').value || '-')) + row('Tema', esc($('mo-tema').value || '-'))
-        + row('Jumlah orang', `${people} × ${rp(per)}`) + row('Durasi foto', `${+$('mo-dur').value || 0} menit`)
-        + row('Tambahan waktu', blocks ? `${blocks * addons.time_minutes} menit · ${rp(blocks * addons.time_price)}` : '-')
-        + row('Pembayaran', `${$('mo-pay').value.toUpperCase()} · ${$('mo-paid').value === '1' ? 'Selesai' : 'Belum'}`)
+      const dur = t ? (Number(t.duration_minutes) || 10) : 10;
+      const row = (a, b) => `<div class="rc-row"><span>${a}</span><b>${b}</b></div>`;
+      $('mo-preview').innerHTML = `<div class="rc-head"><img src="/logo.png" alt="ReeStudio" /><div>STRUK PEMBAYARAN</div><div class="rc-sub">${new Date().toLocaleString('id-ID')}</div></div><div class="rc-line"></div>`
+        + row('Nama', esc($('mo-name').value || '-')) + row('WhatsApp', esc($('mo-wa').value || '-')) + row('Tema', esc(t ? t.name : '-'))
+        + row('Jumlah orang', `${people} x ${rp(per)}`) + row('Durasi foto', `${dur} menit`)
+        + row('Tambahan waktu', blocks ? `${blocks * addons.time_minutes} mnt · ${rp(blocks * addons.time_price)}` : '-')
+        + row('Pembayaran', `${$('mo-pay').value.toUpperCase()}`) + row('Status', $('mo-paid').value === '1' ? 'LUNAS' : 'BELUM')
         + (($('mo-note').value) ? row('Catatan', esc($('mo-note').value)) : '')
-        + `<div style="border-top:1px dashed #999;margin:8px 0;"></div>` + row('TOTAL', `<span style="font-size:20px;">${rp(total)}</span>`);
+        + `<div class="rc-line"></div><div class="rc-row rc-total"><span>TOTAL</span><b>${rp(total)}</b></div><div class="rc-line"></div><div class="rc-foot">Terima kasih sudah berfoto!</div>`;
     }
     document.addEventListener('input', (e) => { if (e.target.id && e.target.id.startsWith('mo-')) moPreview(); });
     // Tombol loading: nonaktif + teks "Memproses..." selama proses berjalan
