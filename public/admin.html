@@ -332,7 +332,7 @@
 
       <section class="panel" id="tab-employees">
         <div class="panel-header"><h2>Karyawan</h2></div>
-        <div class="card"><div class="row" style="gap:8px;"><input id="emp-new" placeholder="Nama karyawan baru" style="max-width:280px;" /><button class="btn" id="btn-emp" onclick="addEmployee()">Tambah karyawan</button></div></div>
+        <div class="card"><div class="row" style="gap:8px;"><input id="emp-new" placeholder="Nama karyawan baru" style="max-width:240px;" /><input id="emp-wa" placeholder="WhatsApp 08xxxxxxxxxx" style="max-width:220px;" /><button class="btn" id="btn-emp" onclick="addEmployee()">Tambah karyawan</button></div></div>
         <div class="card"><h3 style="margin-top:0;">Catat kerja</h3><div class="grid-3" style="gap:12px;">
           <div class="field"><label>Nama</label><select id="wl-emp"></select></div>
           <div class="field"><label>Tanggal kerja</label><input id="wl-date" type="date" /></div>
@@ -427,15 +427,14 @@
           <p class="muted small" style="margin-bottom:14px;">Unggah gambar frame 4R (PNG/JPG, portrait 2:3) dengan 6 kotak foto: 3 kiri dan 3 kanan. Kotak boleh putih polos atau transparan — posisinya dikenali otomatis.</p>
           <div class="row">
             <div class="field"><label>Nama frame</label><input id="f-name" placeholder="Contoh: Pastel 4R" /></div>
-            <div class="field"><label>Tema</label><select id="f-tema"></select></div>
             <div class="field"><label>File frame</label><input id="f-file" type="file" accept="image/*" /></div>
-            <button class="btn" onclick="uploadFrame()">Upload frame</button>
+            <button class="btn" id="btn-upfr" onclick="withLoading(this, uploadFrame)">Upload frame</button>
           </div>
         </div>
         <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Preview</th><th>Nama</th><th>Tema</th><th></th></tr></thead>
+              <thead><tr><th>Preview</th><th>Nama</th><th></th></tr></thead>
               <tbody id="tbody-frames"></tbody>
             </table>
           </div>
@@ -868,13 +867,48 @@
         <td><button class="btn btn-ghost" onclick="delLog('${l.id}')">Hapus</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Belum ada data kerja</td></tr>';
     }
     async function addEmployee() { return withLoading($('btn-emp'), addEmployeeRun); }
-    async function addEmployeeRun() { try { await api('/api/admin/employees', { method: 'POST', body: JSON.stringify({ name: $('emp-new').value }) }); $('emp-new').value = ''; loadEmployees(); } catch (e) { toast(e.message, true); } }
+    async function addEmployeeRun() { try { await api('/api/admin/employees', { method: 'POST', body: JSON.stringify({ name: $('emp-new').value, whatsapp: $('emp-wa').value }) }); $('emp-new').value = ''; $('emp-wa').value = ''; loadEmployees(); } catch (e) { toast(e.message, true); } }
     async function addWorkLog() { return withLoading($('btn-wl'), addWorkLogRun); }
     async function addWorkLogRun() {
       try { await api('/api/admin/worklogs', { method: 'POST', body: JSON.stringify({ employee_id: $('wl-emp').value, work_date: $('wl-date').value, work_hours: $('wl-hours').value, overtime_hours: $('wl-ot').value, bonus: $('wl-bonus').value, note: $('wl-note').value }) });
         $('wl-ot').value = 0; $('wl-bonus').value = 0; $('wl-note').value = ''; toast('Tersimpan'); loadEmployees(); } catch (e) { toast(e.message, true); }
     }
     async function delLog(id) { if (!confirm('Hapus data ini?')) return; try { await api('/api/admin/worklogs?id=' + id, { method: 'DELETE' }); loadEmployees(); } catch (e) { toast(e.message, true); } }
+    function askYesNo(html, onYes) {
+      const ask = document.createElement('div');
+      ask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1100;display:flex;align-items:center;justify-content:center;padding:16px;';
+      ask.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:22px;max-width:380px;width:100%;text-align:center;">${html}<div class="row" style="gap:8px;justify-content:center;margin-top:16px;"><button class="btn" id="yn-y">Ya</button><button class="btn btn-ghost" id="yn-n">Tidak</button></div></div>`;
+      document.body.appendChild(ask);
+      ask.querySelector('#yn-n').onclick = () => ask.remove();
+      ask.querySelector('#yn-y').onclick = (ev) => withLoading(ev.currentTarget, async () => { try { await onYes(); } finally { ask.remove(); } });
+    }
+    function showSlip(doc, month) {
+      const empId = $('emp-filter').value, emp = empList.find(e => e.id === empId);
+      const url = URL.createObjectURL(doc.output('blob')), b64 = doc.output('datauristring').split(',')[1];
+      const fname = `slip-gaji-${emp ? emp.name.replace(/\W+/g, '_') + '-' : ''}${month}.pdf`;
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
+      box.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:16px;width:min(900px,100%);height:min(92vh,900px);display:flex;flex-direction:column;gap:10px;">
+        <iframe src="${url}" style="flex:1;border:1px solid var(--line);border-radius:8px;background:#fff;"></iframe>
+        <div class="row" style="gap:8px;flex-wrap:wrap;">${emp ? '<button class="btn" id="sl-wa">Kirim ke WhatsApp ' + esc(emp.name) + '</button>' : '<span class="small muted">Pilih satu karyawan untuk mengirim slip lewat WhatsApp.</span>'}
+          <a class="btn btn-ghost" href="${url}" download="${fname}">Unduh PDF</a><button class="btn btn-ghost" id="sl-x">Tutup</button></div></div>`;
+      document.body.appendChild(box);
+      box.querySelector('#sl-x').onclick = () => box.remove();
+      if (!emp) return;
+      box.querySelector('#sl-wa').onclick = async () => {
+        let wa = emp.whatsapp || '';
+        if (!wa) { wa = (prompt(`Nomor WhatsApp ${emp.name} belum diisi. Masukkan nomor (08xxxxxxxxxx):`) || '').trim(); if (!wa) return;
+          try { await api('/api/admin/employees', { method: 'PATCH', body: JSON.stringify({ id: emp.id, whatsapp: wa }) }); emp.whatsapp = wa; } catch (e) { return toast(e.message, true); } }
+        const p = empLogs.reduce((a, l) => { const c = calcPay(l); a.t += c.t; return a; }, { t: 0 });
+        const msg = `Slip gaji ${emp.name} periode ${month}\nTotal diterima: ${rp(p.t)}\n\n- ReeStudio`;
+        askYesNo(`<div style="font-size:34px;">💬</div><h3 style="margin:6px 0;">Kirim slip gaji?</h3><p class="muted">Apakah Anda akan mengirim slip gaji ke nomor WhatsApp ini?</p><p style="font-size:20px;font-weight:700;">${esc(wa)}</p>`, async () => {
+          try {
+            const r = await api('/api/admin/sendwa', { method: 'POST', body: JSON.stringify({ target: wa, message: msg, file_base64: b64, filename: fname, fallback_message: msg + '\n(PDF tidak dapat dikirim di paket Fonnte ini; rincian dikirim sebagai teks)' }) });
+            toast(r.fallback ? 'Terkirim sebagai teks (paket Fonnte belum mendukung file PDF)' : 'Slip gaji terkirim ke WhatsApp');
+          } catch (e) { toast(e.message, true); }
+        });
+      };
+    }
     async function downloadSlip() {
       if (!empLogs.length) return toast('Tidak ada data untuk bulan/karyawan ini', true);
       const { jsPDF } = window.jspdf; const doc = new jsPDF();
@@ -905,7 +939,7 @@
         doc.line(20, y + 28, 60, y + 28); doc.line(140, y + 28, 180, y + 28);
         doc.setFontSize(8); doc.setTextColor(130); doc.text('Tarif: 7 jam kerja = Rp50.000 | 3 jam overtime = Rp15.000', 105, 285, { align: 'center' });
       }
-      doc.save(`slip-gaji-${month}.pdf`);
+      showSlip(doc, month);
     }
 
     /* ================= LIVE MONITOR ================= */
@@ -1016,7 +1050,7 @@
     }
 
     function fillThemeSelects() {
-      ['t-tema', 'f-tema'].forEach(id => {
+      ['t-tema'].forEach(id => {
         const sel = $(id);
         const prev = sel.value;
         sel.innerHTML = themes.map(t => `<option value="${esc(t.name)}">${esc(t.name)}${id === 't-tema' ? ' — ' + rp(t.price_per_person) + '/orang' : ''}</option>`).join('')
@@ -1158,18 +1192,16 @@
         <tr>
           <td><img src="${esc(f.image_url)}" alt="" style="height:72px; border-radius:4px; border:1px solid var(--line); background:#fff;" /></td>
           <td><strong>${esc(f.name)}</strong></td>
-          <td>${esc(f.tema)}</td>
           <td><div class="actions" style="justify-content:flex-end;"><button class="btn btn-danger btn-sm" onclick="deleteFrame('${f.id}')">Hapus</button></div></td>
-        </tr>`).join('') || '<tr><td colspan="4" class="empty">Belum ada frame</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="3" class="empty">Belum ada frame</td></tr>';
     }
     async function uploadFrame() {
       try {
         const file = $('f-file').files[0];
         if (!file) return toast('Pilih file frame dulu', true);
-        if (!$('f-tema').value) return toast('Buat tema dulu di panel Token & harga', true);
         if (file.size > 3 * 1024 * 1024) return toast('Ukuran frame maksimal 3 MB', true);
         const image_data = await fileToBase64(file);
-        await api('/api/admin/frames', { method: 'POST', body: JSON.stringify({ name: $('f-name').value || 'Frame 4R', tema: $('f-tema').value, image_data }) });
+        await api('/api/admin/frames', { method: 'POST', body: JSON.stringify({ name: $('f-name').value || 'Frame 4R', image_data }) });
         $('f-name').value = ''; $('f-file').value = '';
         await loadFrames();
         toast('Frame diupload');
