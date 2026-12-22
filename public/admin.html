@@ -192,7 +192,9 @@
       <button class="nav-btn" onclick="switchTab('newtoken', this)">Buat token</button>
       <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
-      <button class="nav-btn" onclick="switchTab('expenses', this)">Pengeluaran</button>
+      <button class="nav-btn" id="nav-exp" onclick="switchTab('expenses', this)">Pengeluaran</button>
+      <button class="nav-btn" onclick="switchTab('manual', this)">Manual input</button>
+      <button class="nav-btn" id="nav-emp" onclick="switchTab('employees', this)">Karyawan</button>
       <button class="nav-btn" onclick="switchTab('storage', this)">Penyimpanan &amp; tampilan</button>
       <button class="nav-btn" id="nav-users" onclick="switchTab('users', this)">Pengguna</button>
       <div class="sidebar-footer">
@@ -330,7 +332,13 @@
       <section class="panel" id="tab-finance">
         <div class="panel-header">
           <h2>Pendapatan</h2>
-          <button class="btn btn-ghost" onclick="downloadRevenuePDF()">Unduh PDF</button>
+          <div class="row" style="flex-wrap:wrap;gap:8px;">
+            <div id="rev-filter" class="row" style="gap:8px;">
+              <label class="small muted">Hari</label><input type="date" id="rev-date" style="width:auto;" onchange="$('rev-month').value='';loadFinance()" />
+              <label class="small muted">Bulan</label><input type="month" id="rev-month" style="width:auto;" onchange="$('rev-date').value='';loadFinance()" />
+            </div>
+            <button class="btn btn-ghost" onclick="downloadRevenuePDF()">Unduh PDF</button>
+          </div>
         </div>
         <div class="grid-4" id="rev-cards" style="margin-bottom:16px;"></div>
         <div class="card" style="padding:8px 8px;">
@@ -344,6 +352,44 @@
       </section>
 
       <!-- PENGELUARAN -->
+      <section class="panel" id="tab-manual">
+        <div class="panel-header"><h2>Manual input</h2></div>
+        <div class="card"><div class="grid-2" style="gap:12px;">
+          <div class="field"><label>Nama</label><input id="mo-name" /></div>
+          <div class="field"><label>WhatsApp</label><input id="mo-wa" placeholder="08xxxxxxxxxx" /></div>
+          <div class="field"><label>Tema</label><select id="mo-tema" onchange="moTheme()"></select></div>
+          <div class="field"><label>Jumlah pelanggan</label><input id="mo-people" type="number" min="1" value="1" /></div>
+          <div class="field"><label>Durasi foto (menit)</label><input id="mo-dur" type="number" min="1" value="10" /></div>
+          <div class="field"><label>Tambahan waktu (per 5 menit)</label><input id="mo-time" type="number" min="0" value="0" /></div>
+          <div class="field"><label>Pembayaran</label><select id="mo-pay"><option value="cash">Cash</option><option value="qris">QRIS</option></select></div>
+          <div class="field"><label>Status</label><select id="mo-paid"><option value="1">Selesai (lunas)</option><option value="0">Belum</option></select></div>
+        </div>
+        <div class="field"><label>Catatan</label><input id="mo-note" /></div>
+        <button class="btn" onclick="saveManual()">Buat antrean &amp; struk</button></div>
+        <div class="card" style="padding:8px;margin-top:16px;"><div class="table-wrap"><table>
+          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th>Token</th><th></th></tr></thead>
+          <tbody id="tbody-manual"></tbody></table></div></div>
+      </section>
+
+      <section class="panel" id="tab-employees">
+        <div class="panel-header"><h2>Karyawan</h2></div>
+        <div class="card"><div class="row" style="gap:8px;"><input id="emp-new" placeholder="Nama karyawan baru" style="max-width:280px;" /><button class="btn" onclick="addEmployee()">Tambah karyawan</button></div></div>
+        <div class="card"><h3 style="margin-top:0;">Catat kerja</h3><div class="grid-3" style="gap:12px;">
+          <div class="field"><label>Nama</label><select id="wl-emp"></select></div>
+          <div class="field"><label>Tanggal kerja</label><input id="wl-date" type="date" /></div>
+          <div class="field"><label>Jam kerja</label><input id="wl-hours" type="number" min="0" step="0.5" value="7" /></div>
+          <div class="field"><label>Overtime (jam)</label><input id="wl-ot" type="number" min="0" step="0.5" value="0" /></div>
+          <div class="field"><label>Bonus (Rp)</label><input id="wl-bonus" type="number" min="0" value="0" /></div>
+          <div class="field"><label>Catatan</label><input id="wl-note" /></div>
+        </div><button class="btn" onclick="addWorkLog()">Simpan</button>
+        <p class="small muted">Tarif: 7 jam kerja = Rp50.000, 3 jam overtime = Rp15.000, bonus manual.</p></div>
+        <div class="panel-header"><div class="row" style="gap:8px;"><select id="emp-filter" style="width:auto;" onchange="loadEmployees()"></select><input type="month" id="emp-month" style="width:auto;" onchange="loadEmployees()" /></div>
+          <button class="btn btn-ghost" onclick="downloadSlip()">Unduh slip gaji PDF</button></div>
+        <div class="card" style="padding:8px;"><div class="table-wrap"><table>
+          <thead><tr><th>Tanggal</th><th>Nama</th><th>Jam kerja</th><th>Overtime</th><th>Gaji</th><th>Lembur</th><th>Bonus</th><th>Total</th><th></th></tr></thead>
+          <tbody id="tbody-emp"></tbody></table></div></div>
+      </section>
+
       <section class="panel" id="tab-expenses">
         <div class="panel-header">
           <h2>Pengeluaran &amp; laba bersih</h2>
@@ -550,7 +596,8 @@
       $('admin-shell').style.display = 'grid';
       $('lbl-user').textContent = currentUser.username;
       $('lbl-role').textContent = currentUser.role === 'owner' ? 'Owner' : 'Operator';
-      $('nav-users').style.display = currentUser.role === 'owner' ? 'block' : 'none';
+      ['nav-users', 'nav-exp', 'nav-emp'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
+      $('rev-filter').style.display = currentUser.role === 'owner' ? 'flex' : 'none';
       const now = new Date();
       $('exp-month-filter').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       $('e-date').value = now.toISOString().slice(0, 10);
@@ -595,8 +642,112 @@
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       $('tab-' + name).classList.add('active');
-      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers }[name];
+      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers, manual: loadManual, employees: loadEmployees }[name];
       if (run) run().catch(e => toast(e.message, true));
+    }
+
+    /* ================= MANUAL INPUT ================= */
+    let themeCache = [];
+    async function loadManual() {
+      const [t, m] = await Promise.all([api('/api/admin/themes'), api('/api/admin/manual')]);
+      themeCache = (t.themes || []).filter(x => x.active !== false);
+      $('mo-tema').innerHTML = themeCache.map(x => `<option>${esc(x.name)}</option>`).join('');
+      moTheme();
+      $('tbody-manual').innerHTML = (m.orders || []).map(o => `<tr><td class="small">${new Date(o.created_at).toLocaleString('id-ID')}</td>
+        <td><strong>${esc(o.customer_name)}</strong><div class="small muted">${esc(o.customer_whatsapp || '')}</div></td><td>${esc(o.tema)}</td>
+        <td class="num">${rp(o.price)}</td><td>${o.payment_method.toUpperCase()} · ${o.paid ? '<span class="badge b-info">Selesai</span>' : '<span class="badge b-warn">Belum</span>'}</td>
+        <td><code>${esc(o.token_code || '')}</code></td>
+        <td><button class="btn btn-ghost" onclick='showReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Struk</button>
+        <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Belum ada antrean manual</td></tr>';
+    }
+    function moTheme() { const t = themeCache.find(x => x.name === $('mo-tema').value); if (t) $('mo-dur').value = t.duration_minutes || 10; }
+    async function saveManual() {
+      try {
+        const r = await api('/api/admin/manual', { method: 'POST', body: JSON.stringify({
+          customer_name: $('mo-name').value, customer_whatsapp: $('mo-wa').value, tema: $('mo-tema').value, people_count: $('mo-people').value,
+          photo_minutes: $('mo-dur').value, extra_time_blocks: $('mo-time').value, payment_method: $('mo-pay').value, paid: $('mo-paid').value === '1', note: $('mo-note').value }) });
+        ['mo-name', 'mo-wa', 'mo-note'].forEach(i => $(i).value = ''); $('mo-people').value = 1; $('mo-time').value = 0;
+        loadManual(); showReceipt(r.order);
+      } catch (e) { toast(e.message, true); }
+    }
+    async function togglePaid(id, paid) { try { await api('/api/admin/manual', { method: 'PATCH', body: JSON.stringify({ id, paid }) }); loadManual(); } catch (e) { toast(e.message, true); } }
+    function receiptText(o) {
+      const L = ['*STRUK REEBOOTH - ReeStudio*', new Date(o.created_at).toLocaleString('id-ID'), '------------------------',
+        `Nama: ${o.customer_name}`, `Tema: ${o.tema}`, `Jumlah orang: ${o.people_count}`, `Durasi foto: ${o.photo_minutes} menit`,
+        `Tambahan waktu: ${o.extra_minutes} menit`, `Pembayaran: ${o.payment_method.toUpperCase()} (${o.paid ? 'Lunas' : 'Belum bayar'})`,
+        `*Total: ${rp(o.price)}*`];
+      if (o.note) L.push(`Catatan: ${o.note}`);
+      L.push('------------------------', `Kode token: *${o.token_code}*`, 'Masukkan kode ini di layar photobooth. Terima kasih!');
+      return L.join('\n');
+    }
+    function showReceipt(o) {
+      const txt = receiptText(o);
+      let wa = String(o.customer_whatsapp || '').replace(/\D/g, ''); if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
+      box.innerHTML = `<div style="background:#fff;border-radius:14px;padding:20px;max-width:420px;width:100%;"><h3 style="margin-top:0;">Struk pelanggan</h3>
+        <pre style="white-space:pre-wrap;font-size:13px;background:#f4f5fa;padding:12px;border-radius:8px;">${esc(txt)}</pre>
+        <div class="row" style="gap:8px;"><button class="btn" id="rc-wa">Kirim ke WhatsApp</button><button class="btn btn-ghost" id="rc-x">Tutup</button></div></div>`;
+      document.body.appendChild(box);
+      box.querySelector('#rc-x').onclick = () => box.remove();
+      box.querySelector('#rc-wa').onclick = () => { if (!wa) return toast('Nomor WhatsApp kosong', true); window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank'); };
+    }
+
+    /* ================= KARYAWAN & SLIP GAJI ================= */
+    const RATE = { shiftHours: 7, shiftPay: 50000, otHours: 3, otPay: 15000 };
+    const calcPay = (l) => { const w = Math.round(Number(l.work_hours) / RATE.shiftHours * RATE.shiftPay), o = Math.round(Number(l.overtime_hours) / RATE.otHours * RATE.otPay), b = Number(l.bonus || 0); return { w, o, b, t: w + o + b }; };
+    let empLogs = [], empList = [];
+    async function loadEmployees() {
+      if (!$('emp-month').value) $('emp-month').value = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+      if (!$('wl-date').value) $('wl-date').value = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      const keep = $('emp-filter').value;
+      empList = (await api('/api/admin/employees')).employees || [];
+      const opts = empList.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+      $('wl-emp').innerHTML = opts;
+      $('emp-filter').innerHTML = '<option value="">Semua karyawan</option>' + opts; $('emp-filter').value = keep;
+      const q = `?month=${$('emp-month').value}` + ($('emp-filter').value ? `&employee_id=${$('emp-filter').value}` : '');
+      empLogs = (await api('/api/admin/worklogs' + q)).logs || [];
+      $('tbody-emp').innerHTML = empLogs.map(l => { const p = calcPay(l); return `<tr><td>${l.work_date}</td><td>${esc(l.employees ? l.employees.name : '-')}</td><td>${l.work_hours} jam</td><td>${l.overtime_hours} jam</td>
+        <td class="num">${rp(p.w)}</td><td class="num">${rp(p.o)}</td><td class="num">${rp(p.b)}</td><td class="num"><strong>${rp(p.t)}</strong></td>
+        <td><button class="btn btn-ghost" onclick="delLog('${l.id}')">Hapus</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Belum ada data kerja</td></tr>';
+    }
+    async function addEmployee() { try { await api('/api/admin/employees', { method: 'POST', body: JSON.stringify({ name: $('emp-new').value }) }); $('emp-new').value = ''; loadEmployees(); } catch (e) { toast(e.message, true); } }
+    async function addWorkLog() {
+      try { await api('/api/admin/worklogs', { method: 'POST', body: JSON.stringify({ employee_id: $('wl-emp').value, work_date: $('wl-date').value, work_hours: $('wl-hours').value, overtime_hours: $('wl-ot').value, bonus: $('wl-bonus').value, note: $('wl-note').value }) });
+        $('wl-ot').value = 0; $('wl-bonus').value = 0; $('wl-note').value = ''; toast('Tersimpan'); loadEmployees(); } catch (e) { toast(e.message, true); }
+    }
+    async function delLog(id) { if (!confirm('Hapus data ini?')) return; try { await api('/api/admin/worklogs?id=' + id, { method: 'DELETE' }); loadEmployees(); } catch (e) { toast(e.message, true); } }
+    async function downloadSlip() {
+      if (!empLogs.length) return toast('Tidak ada data untuk bulan/karyawan ini', true);
+      const { jsPDF } = window.jspdf; const doc = new jsPDF();
+      let logo = null;
+      try { const b = await (await fetch('/logo.png')).blob(); const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+        const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = url; }); logo = { url, ratio: im.height / im.width }; } catch {}
+      const groups = {}; empLogs.forEach(l => { (groups[l.employee_id] = groups[l.employee_id] || { name: l.employees ? l.employees.name : '-', rows: [] }).rows.push(l); });
+      const month = $('emp-month').value; let first = true;
+      for (const g of Object.values(groups)) {
+        if (!first) doc.addPage(); first = false;
+        const rows = g.rows.slice().sort((a, b) => a.work_date.localeCompare(b.work_date));
+        if (logo) { doc.setGState(new doc.GState({ opacity: 0.45 })); doc.addImage(logo.url, 'PNG', 14, 12, 30, 30 * logo.ratio); doc.setGState(new doc.GState({ opacity: 1 })); }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('SLIP GAJI', 196, 20, { align: 'right' });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(100); doc.text('Periode ' + month, 196, 27, { align: 'right' });
+        doc.setDrawColor(30); doc.setLineWidth(0.6); doc.line(14, 36, 196, 36); doc.setTextColor(20); doc.setFontSize(11);
+        doc.text('Nama karyawan', 14, 45); doc.setFont('helvetica', 'bold'); doc.text(': ' + g.name, 50, 45); doc.setFont('helvetica', 'normal');
+        let H = 0, O = 0, W = 0, OT = 0, B = 0;
+        const body = rows.map(l => { const p = calcPay(l); H += +l.work_hours; O += +l.overtime_hours; W += p.w; OT += p.o; B += p.b;
+          return [l.work_date, l.work_hours + ' jam', l.overtime_hours + ' jam', rp(p.w), rp(p.o), rp(p.b), rp(p.t)]; });
+        doc.autoTable({ startY: 52, head: [['Tanggal', 'Jam kerja', 'Overtime', 'Gaji', 'Lembur', 'Bonus', 'Subtotal']], body,
+          headStyles: { fillColor: [30, 30, 30] }, styles: { fontSize: 9 }, alternateRowStyles: { fillColor: [246, 246, 248] }, columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } } });
+        let y = doc.lastAutoTable.finalY + 10;
+        const line = (a, b, bold) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.text(a, 110, y); doc.text(b, 196, y, { align: 'right' }); y += 7; };
+        line(`Gaji pokok (${H} jam)`, rp(W)); line(`Overtime (${O} jam)`, rp(OT)); line('Bonus', rp(B));
+        doc.line(110, y - 3, 196, y - 3); y += 2; doc.setFontSize(13); line('TOTAL DITERIMA', rp(W + OT + B), true);
+        doc.setFontSize(10); doc.setFont('helvetica', 'normal'); y = Math.max(y + 18, 230);
+        doc.text('Karyawan', 40, y, { align: 'center' }); doc.text('Owner', 160, y, { align: 'center' });
+        doc.line(20, y + 28, 60, y + 28); doc.line(140, y + 28, 180, y + 28);
+        doc.setFontSize(8); doc.setTextColor(130); doc.text('Tarif: 7 jam kerja = Rp50.000 | 3 jam overtime = Rp15.000', 105, 285, { align: 'center' });
+      }
+      doc.save(`slip-gaji-${month}.pdf`);
     }
 
     /* ================= LIVE MONITOR ================= */
@@ -864,13 +1015,16 @@
 
     /* ================= KEUANGAN ================= */
     async function loadFinance() {
-      const data = await api('/api/admin/finance?month=' + encodeURIComponent($('exp-month-filter').value));
+      const wibToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      if (!$('rev-date').value && !$('rev-month').value) $('rev-date').value = wibToday;
+      const data = await api('/api/admin/finance?month=' + encodeURIComponent($('exp-month-filter').value) + '&date=' + $('rev-date').value + '&rv_month=' + $('rev-month').value);
       financeData = data;
       const s = data.summary;
       const cards = [{ title: 'Hari ini', val: s.day.total, g: s.day.growth }];
       if (s.week) cards.push({ title: 'Minggu ini', val: s.week.total, g: s.week.growth });
       if (s.month) cards.push({ title: 'Bulan ini', val: s.month.total, g: s.month.growth });
       if (s.year) cards.push({ title: 'Tahun ini', val: s.year.total, g: s.year.growth });
+      cards.unshift({ title: data.period.label + ` (${data.period.count} sesi)`, val: data.period.total, g: 0 });
       $('rev-cards').innerHTML = cards.map(c => `
         <div class="card" style="margin:0;">
           <div class="stat-label">${c.title}</div>
@@ -881,6 +1035,7 @@
         <tr><td>${new Date(x.started_at).toLocaleString('id-ID')}</td><td>${esc(x.customer_name || x.token_label || '-')}</td><td>${esc(x.tema || '-')}</td><td><code>${esc(x.token_code || '-')}</code></td><td class="num"><strong>${rp(x.price)}</strong></td></tr>`
       ).join('') || '<tr><td colspan="5" class="empty">Belum ada pendapatan</td></tr>';
       const mr = data.monthly_report;
+      if (!mr) return;
       $('net-rev').textContent = rp(mr.revenue);
       $('net-exp').textContent = rp(mr.expense);
       $('net-profit').textContent = rp(mr.net_profit);
