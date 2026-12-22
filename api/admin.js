@@ -45,13 +45,26 @@ function calcGrowth(current, previous) {
 
 module.exports = async function handler(req, res) {
   const route = String((req.query && req.query.route) || '').replace(/^\/+/, '');
-  const ownerOnly = ['users', 'employees', 'worklogs'].includes(route) || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE');
+  const ownerOnly = ['users', 'employees', 'worklogs'].includes(route) || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
   const user = requireAuth(req, res, ownerOnly ? 'owner' : null);
   if (!user) return;
 
   try {
     if (route === 'monitor') {
-      const sessions = await sbFetch('sessions?order=started_at.desc&limit=50');
+      const wibDay = new Date(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00+07:00`);
+      if (req.method === 'POST') {
+        // Bersihkan layar (khusus owner): hapus permanen semua sesi & antrean manual sebelum hari ini, termasuk dari laporan.
+        const cut = encodeURIComponent(wibDay.toISOString());
+        await sbFetch(`sessions?started_at=lt.${cut}`, { method: 'DELETE' });
+        await sbFetch(`manual_orders?created_at=lt.${cut}`, { method: 'DELETE' });
+        return res.status(200).json({ ok: true });
+      }
+      if (req.method === 'DELETE') {
+        if (!req.query.id) return res.status(400).json({ ok: false, error: 'ID sesi wajib diisi' });
+        await sbFetch(`sessions?id=eq.${encodeURIComponent(req.query.id)}`, { method: 'DELETE' });
+        return res.status(200).json({ ok: true });
+      }
+      const sessions = await sbFetch('sessions?hidden=eq.false&order=started_at.desc&limit=50');
       return res.status(200).json({ ok: true, sessions, server_time: new Date().toISOString() });
     }
 
