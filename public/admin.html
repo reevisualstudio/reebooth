@@ -167,6 +167,8 @@
     [data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea,[data-theme="dark"] .btn-ghost,[data-theme="dark"] .btn-danger,[data-theme="dark"] .modal-box{background:var(--panel);color:var(--ink);}
     [data-theme="dark"] .logo-side,[data-theme="dark"] .logo-login{filter:invert(1);}
     [data-theme="dark"] .card{box-shadow:none;}
+  .sub{display:none;} .sub.active{display:block;} .subnav .btn.active{outline:2px solid var(--ink);}
+    .nav-btn{display:flex;align-items:center;}
   </style>
 </head>
 <body>
@@ -195,16 +197,13 @@
     <aside class="sidebar">
       <img class="logo-side" src="/logo.png" alt="ReeStudio" />
       <button class="nav-btn active" onclick="switchTab('monitor', this)">Live monitor</button>
-      <button class="nav-btn" onclick="switchTab('tokens', this)">Tema &amp; harga</button>
       <button class="nav-btn" onclick="switchTab('newtoken', this)">Buat token</button>
-      <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
+      <button class="nav-btn" onclick="switchTab('manual', this)">Manual input</button>
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
       <button class="nav-btn" id="nav-exp" onclick="switchTab('expenses', this)">Pengeluaran</button>
-      <button class="nav-btn" onclick="switchTab('manual', this)">Manual input</button>
-      <button class="nav-btn" id="nav-set" onclick="switchTab('appsettings', this)">Pengaturan</button>
       <button class="nav-btn" id="nav-emp" onclick="switchTab('employees', this)">Karyawan</button>
-      <button class="nav-btn" onclick="switchTab('storage', this)">Penyimpanan &amp; tampilan</button>
-      <button class="nav-btn" id="nav-users" onclick="switchTab('users', this)">Pengguna</button>
+      <button class="nav-btn" onclick="switchTab('storage', this)">Drive Pelanggan</button>
+      <button class="nav-btn" id="nav-set" onclick="switchTab('appsettings', this)">Pengaturan</button>
       <div class="sidebar-footer">
         <button class="btn btn-ghost" id="btn-dark" onclick="toggleDark()" style="width:100%;margin-bottom:8px;">🌙 Mode gelap</button>
         <div class="small muted" style="margin-bottom:8px;"><strong id="lbl-user" style="color:var(--ink);">-</strong> · <span id="lbl-role">-</span></div>
@@ -245,40 +244,6 @@
         </div>
       </section>
 
-      <!-- TOKEN & HARGA -->
-      <section class="panel" id="tab-tokens">
-        <div class="panel-header"><h2>Tema &amp; harga</h2></div>
-        <div class="card"><div class="card-head"><h3>Tema baru</h3><span class="small muted">Harga dihitung per orang</span></div>
-            <div class="row" style="margin-bottom:14px;">
-              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
-              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
-              <div class="field"><label>Durasi (menit)</label><input id="th-duration" type="number" min="1" max="120" value="10" /></div>
-              <button class="btn" onclick="addTheme()">Tambah tema</button>
-            </div>
-        </div>
-
-        <div class="grid-2" style="align-items:start;">
-          <div class="card">
-            <div class="card-head"><h3>Tema</h3><span class="small muted">Harga dihitung per orang</span></div>
-
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Tema</th><th>Harga per orang</th><th></th></tr></thead>
-                <tbody id="tbody-themes"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>Harga tambahan</h3></div>
-            <div class="field"><label>Tambah waktu 5 menit (Rp)</label><input id="ad-time" type="number" min="0" /></div>
-            <div class="field"><label>Tambah cetak untuk pelanggan, per lembar / 2 strip (Rp)</label><input id="ad-print" type="number" min="0" /></div>
-            <button class="btn" onclick="saveAddons()">Simpan harga tambahan</button>
-          </div>
-        </div>
-
-      </section>
-
       <section class="panel" id="tab-newtoken">
         <div class="panel-header"><h2>Buat token</h2></div>
         <div class="card">
@@ -310,29 +275,6 @@
           </div>
         </div>
 
-      </section>
-
-      <!-- FRAME -->
-      <section class="panel" id="tab-frames">
-        <div class="panel-header"><h2>Frame 4R</h2></div>
-        <div class="card">
-          <div class="card-head"><h3>Upload frame</h3></div>
-          <p class="muted small" style="margin-bottom:14px;">Unggah gambar frame 4R (PNG/JPG, portrait 2:3) dengan 6 kotak foto: 3 kiri dan 3 kanan. Kotak boleh putih polos atau transparan — posisinya dikenali otomatis.</p>
-          <div class="row">
-            <div class="field"><label>Nama frame</label><input id="f-name" placeholder="Contoh: Pastel 4R" /></div>
-            <div class="field"><label>Tema</label><select id="f-tema"></select></div>
-            <div class="field"><label>File frame</label><input id="f-file" type="file" accept="image/*" /></div>
-            <button class="btn" onclick="uploadFrame()">Upload frame</button>
-          </div>
-        </div>
-        <div class="card" style="padding:8px 8px;">
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Preview</th><th>Nama</th><th>Tema</th><th></th></tr></thead>
-              <tbody id="tbody-frames"></tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
       <!-- PENDAPATAN -->
@@ -401,6 +343,13 @@
 
       <section class="panel" id="tab-appsettings">
         <div class="panel-header"><h2>Pengaturan</h2></div>
+        <div class="row subnav" style="gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+          <button class="btn btn-ghost active" data-sub="general" onclick="showSub('general', this)">Umum</button>
+          <button class="btn btn-ghost" data-sub="tokens" onclick="showSub('tokens', this)">Tema &amp; harga</button>
+          <button class="btn btn-ghost" data-sub="frames" onclick="showSub('frames', this)">Frame 4R</button>
+          <button class="btn btn-ghost" data-sub="users" onclick="showSub('users', this)">Pengguna</button>
+        </div>
+        <div class="sub active" id="sub-general">
         <div class="card"><h3 style="margin-top:0;">Tampilan</h3>
           <div class="row" style="gap:8px;margin-top:10px;"><button class="btn btn-ghost" id="set-light" onclick="setTheme('light')">☀️ Cerah</button><button class="btn btn-ghost" id="set-dark" onclick="setTheme('dark')">🌙 Gelap</button></div></div>
         <div class="card"><h3 style="margin-top:0;">Penyimpanan Supabase</h3><div id="set-storage" class="muted">Memuat...</div></div>
@@ -408,6 +357,107 @@
           <div class="row" style="gap:8px;margin-top:12px;align-items:end;"><div class="field" style="margin:0;max-width:180px;"><label>Kuota per bulan</label><input id="set-wa-limit" type="number" min="1" /></div>
           <button class="btn btn-ghost" id="btn-wa-limit" onclick="withLoading(this, saveWaLimit)">Simpan kuota</button></div>
           <p class="small muted" style="margin-top:10px;">Dihitung dari struk yang terkirim lewat aplikasi ini, dan otomatis kembali penuh setiap bulan baru. Kalau kuota habis, input pelanggan tetap bisa dilakukan, hanya struk yang tidak terkirim.</p></div>
+        <div class="card"><h3 style="margin-top:0;">Keep-alive Supabase</h3>
+            <p class="small muted" style="margin-bottom:10px;">Mencegah database tertidur. Terakhir aktif: <strong id="lbl-keepalive" style="color:var(--ink);">-</strong></p>
+            <button class="btn btn-ghost btn-sm" onclick="pingKeepAlive()">Ping sekarang</button></div>
+        <div class="card">
+          <div class="card-head"><h3>Wallpaper layar pelanggan</h3></div>
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <div class="wallpaper-preview" id="wp-preview">Belum ada wallpaper</div>
+              <div class="row">
+                <button class="btn btn-danger btn-sm" id="btn-wp-remove" onclick="removeWallpaper()" style="display:none;">Hapus wallpaper</button>
+              </div>
+            </div>
+            <div>
+              <div class="field"><label>Pilih gambar (JPG, PNG, atau WebP)</label><input id="set-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewWallpaperFile()" /></div>
+              <p class="small muted" style="margin-bottom:12px;">Gambar otomatis diperkecil ke lebar maks 1920 px. Disarankan landscape 16:9.</p>
+              <button class="btn" id="btn-wp-upload" onclick="uploadWallpaper()">Upload wallpaper</button>
+            </div>
+          </div>
+        </div>
+        </div>
+      <!-- TOKEN & HARGA -->
+      <div class="sub" id="tab-tokens">
+        <div class="panel-header"><h2>Tema &amp; harga</h2></div>
+        <div class="card"><div class="card-head"><h3>Tema baru</h3><span class="small muted">Harga dihitung per orang</span></div>
+            <div class="row" style="margin-bottom:14px;">
+              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
+              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
+              <div class="field"><label>Durasi (menit)</label><input id="th-duration" type="number" min="1" max="120" value="10" /></div>
+              <button class="btn" onclick="addTheme()">Tambah tema</button>
+            </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-head"><h3>Tema</h3><span class="small muted">Harga dihitung per orang</span></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tema</th><th>Harga per orang</th><th></th></tr></thead>
+                <tbody id="tbody-themes"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Harga tambahan</h3></div>
+            <div class="field"><label>Tambah waktu 5 menit (Rp)</label><input id="ad-time" type="number" min="0" /></div>
+            <div class="field"><label>Tambah cetak untuk pelanggan, per lembar / 2 strip (Rp)</label><input id="ad-print" type="number" min="0" /></div>
+            <button class="btn" onclick="saveAddons()">Simpan harga tambahan</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- FRAME -->
+      <div class="sub" id="tab-frames">
+        <div class="panel-header"><h2>Frame 4R</h2></div>
+        <div class="card">
+          <div class="card-head"><h3>Upload frame</h3></div>
+          <p class="muted small" style="margin-bottom:14px;">Unggah gambar frame 4R (PNG/JPG, portrait 2:3) dengan 6 kotak foto: 3 kiri dan 3 kanan. Kotak boleh putih polos atau transparan — posisinya dikenali otomatis.</p>
+          <div class="row">
+            <div class="field"><label>Nama frame</label><input id="f-name" placeholder="Contoh: Pastel 4R" /></div>
+            <div class="field"><label>Tema</label><select id="f-tema"></select></div>
+            <div class="field"><label>File frame</label><input id="f-file" type="file" accept="image/*" /></div>
+            <button class="btn" onclick="uploadFrame()">Upload frame</button>
+          </div>
+        </div>
+        <div class="card" style="padding:8px 8px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Preview</th><th>Nama</th><th>Tema</th><th></th></tr></thead>
+              <tbody id="tbody-frames"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PENGGUNA -->
+      <div class="sub" id="tab-users">
+        <div class="panel-header"><h2>Pengguna</h2></div>
+        <div class="card">
+          <div class="card-head"><h3>Tambah pengguna</h3></div>
+          <p class="muted small" style="margin-bottom:12px;">Operator memiliki semua akses kecuali menambah pengguna dan melihat pendapatan mingguan, bulanan, dan tahunan.</p>
+          <div class="row">
+            <div class="field"><label>Username</label><input id="u-name" placeholder="kasir1" /></div>
+            <div class="field"><label>Password</label><input id="u-pass" type="password" placeholder="Minimal 4 karakter" /></div>
+            <div class="field"><label>Peran</label>
+              <select id="u-role"><option value="operator">Operator</option><option value="owner">Owner</option></select>
+            </div>
+            <button class="btn" onclick="createUser()">Tambah</button>
+          </div>
+        </div>
+        <div class="card" style="padding:8px 8px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Username</th><th>Peran</th><th>Status</th><th></th></tr></thead>
+              <tbody id="tbody-users"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
       </section>
 
       <section class="panel" id="tab-expenses">
@@ -448,7 +498,7 @@
 
       <!-- PENYIMPANAN & TAMPILAN -->
       <section class="panel" id="tab-storage">
-        <div class="panel-header"><h2>Penyimpanan &amp; tampilan</h2></div>
+        <div class="panel-header"><h2>Drive Pelanggan</h2></div>
         <div class="grid-2" style="align-items:start;">
           <div class="card">
             <div class="card-head"><h3>Folder Google Drive</h3></div>
@@ -461,60 +511,10 @@
             <div id="drive-test-msg" class="small" style="margin-top:10px;"></div>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>Kapasitas Supabase</h3><span class="small muted">Free plan 1 GB</span></div>
-            <div style="font-size:24px; font-weight:600;" id="sb-pct">0%</div>
-            <div class="progress-track"><div class="progress-fill" id="sb-bar"></div></div>
-            <div class="small muted" id="sb-detail">-</div>
-            <div style="border-top:1px solid var(--line); margin:16px 0 14px;"></div>
-            <h3 style="margin-bottom:4px;">Keep-alive</h3>
-            <p class="small muted" style="margin-bottom:10px;">Mencegah database tertidur. Terakhir aktif: <strong id="lbl-keepalive" style="color:var(--ink);">-</strong></p>
-            <button class="btn btn-ghost btn-sm" onclick="pingKeepAlive()">Ping sekarang</button>
-          </div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><h3>Wallpaper layar pelanggan</h3></div>
-          <div class="grid-2" style="align-items:start;">
-            <div>
-              <div class="wallpaper-preview" id="wp-preview">Belum ada wallpaper</div>
-              <div class="row">
-                <button class="btn btn-danger btn-sm" id="btn-wp-remove" onclick="removeWallpaper()" style="display:none;">Hapus wallpaper</button>
-              </div>
-            </div>
-            <div>
-              <div class="field"><label>Pilih gambar (JPG, PNG, atau WebP)</label><input id="set-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewWallpaperFile()" /></div>
-              <p class="small muted" style="margin-bottom:12px;">Gambar otomatis diperkecil ke lebar maks 1920 px. Disarankan landscape 16:9.</p>
-              <button class="btn" id="btn-wp-upload" onclick="uploadWallpaper()">Upload wallpaper</button>
-            </div>
-          </div>
-        </div>
       </section>
 
-      <!-- PENGGUNA -->
-      <section class="panel" id="tab-users">
-        <div class="panel-header"><h2>Pengguna</h2></div>
-        <div class="card">
-          <div class="card-head"><h3>Tambah pengguna</h3></div>
-          <p class="muted small" style="margin-bottom:12px;">Operator memiliki semua akses kecuali menambah pengguna dan melihat pendapatan mingguan, bulanan, dan tahunan.</p>
-          <div class="row">
-            <div class="field"><label>Username</label><input id="u-name" placeholder="kasir1" /></div>
-            <div class="field"><label>Password</label><input id="u-pass" type="password" placeholder="Minimal 4 karakter" /></div>
-            <div class="field"><label>Peran</label>
-              <select id="u-role"><option value="operator">Operator</option><option value="owner">Owner</option></select>
-            </div>
-            <button class="btn" onclick="createUser()">Tambah</button>
-          </div>
-        </div>
-        <div class="card" style="padding:8px 8px;">
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Username</th><th>Peran</th><th>Status</th><th></th></tr></thead>
-              <tbody id="tbody-users"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
     </main>
   </div>
 
@@ -565,6 +565,7 @@
     function toggleDark() { const d = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = d ? "dark" : "light"; localStorage.setItem("rb_theme", d ? "dark" : "light"); darkLabel(); }
     function darkLabel() { const b = document.getElementById("btn-dark"); if (b) b.textContent = document.documentElement.dataset.theme === "dark" ? "☀️ Mode cerah" : "🌙 Mode gelap"; }
     darkLabel();
+    window.addEventListener("load", () => applyIcons());
     let authToken = localStorage.getItem('rb_admin_token') || '';
     let currentUser = null;
     let financeData = null;
@@ -620,7 +621,7 @@
       $('admin-shell').style.display = 'grid';
       $('lbl-user').textContent = currentUser.username;
       $('lbl-role').textContent = currentUser.role === 'owner' ? 'Owner' : 'Operator';
-      ['nav-users', 'nav-exp', 'nav-emp', 'nav-set'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
+      ['nav-exp', 'nav-emp', 'nav-set'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
       $('btn-clear').style.display = currentUser.role === 'owner' ? '' : 'none';
       $('rev-filter').style.display = currentUser.role === 'owner' ? 'flex' : 'none';
       const now = new Date();
@@ -667,7 +668,7 @@
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       $('tab-' + name).classList.add('active');
-      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers, manual: loadManual, appsettings: loadAppSettings, employees: loadEmployees }[name];
+      const run = { monitor: loadMonitor, newtoken: loadTokensTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, manual: loadManual, appsettings: loadAppSettings, employees: loadEmployees }[name];
       if (run) run().catch(e => toast(e.message, true));
     }
 
@@ -721,7 +722,36 @@
     function setTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem('rb_theme', t); darkLabel(); markTheme(); }
     function markTheme() { const d = document.documentElement.dataset.theme === 'dark'; if ($('set-dark')) { $('set-dark').style.outline = d ? '2px solid var(--ink)' : 'none'; $('set-light').style.outline = d ? 'none' : '2px solid var(--ink)'; } }
     const bar = (pct, left) => `<div style="height:14px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0;"><div style="height:100%;width:${Math.max(0, Math.min(100, pct))}%;background:${pct < 15 ? 'var(--bad)' : pct < 40 ? '#d99a00' : 'var(--ok)'};"></div></div>`;
+    function showSub(name, btn) {
+      document.querySelectorAll('.sub').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.subnav .btn').forEach(x => x.classList.remove('active'));
+      ($('sub-' + name) || $('tab-' + name)).classList.add('active');
+      const b = btn || document.querySelector(`.subnav [data-sub="${name}"]`); if (b) b.classList.add('active');
+      const run = { general: loadAppSettings, tokens: loadThemes, frames: loadFramesTab, users: loadUsers }[name];
+      if (run) run().catch(e => toast(e.message, true));
+    }
+    const ICONS = {
+      monitor: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+      newtoken: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+      manual: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+      finance: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+      expenses: '<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+      employees: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      storage: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+      appsettings: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+      general: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      tokens: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+      frames: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+      users: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    };
+    const icon = (n, sz = 18) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;vertical-align:-3px;margin-right:8px;">${ICONS[n] || ''}</svg>`;
+    function applyIcons() {
+      document.querySelectorAll('.nav-btn').forEach(b => { const m = /switchTab\('(\w+)'/.exec(b.getAttribute('onclick') || ''); if (m) b.insertAdjacentHTML('afterbegin', icon(m[1])); });
+      document.querySelectorAll('.subnav .btn').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.sub, 16)));
+      document.querySelectorAll('.panel[id^="tab-"] > .panel-header h2, .panel[id^="tab-"] > .panel-header h2').forEach(h => { const id = h.closest('.panel').id.slice(4); if (ICONS[id]) h.insertAdjacentHTML('afterbegin', icon(id, 22)); });
+    }
     async function loadAppSettings() {
+      loadSettings().catch(() => {});
       markTheme();
       const d = await api('/api/admin/quota');
       const q = d.storage.quota_bytes || 1073741824, leftPct = Math.max(0, 100 - d.storage.used_bytes / q * 100);
@@ -1219,10 +1249,6 @@
       $('set-drive-url').value = data.settings.drive_root_folder_url || '';
       showWallpaper(data.settings.wallpaper_url || '');
       $('lbl-keepalive').textContent = data.settings.last_keepalive ? new Date(data.settings.last_keepalive).toLocaleString('id-ID') : '-';
-      const st = data.storage || { used_bytes: 0, quota_bytes: 1073741824, percent: 0 };
-      $('sb-pct').textContent = `${st.percent}%`;
-      $('sb-bar').style.width = `${Math.min(100, st.percent)}%`;
-      $('sb-detail').textContent = `${(st.used_bytes / 1048576).toFixed(2)} MB dari ${(st.quota_bytes / 1048576).toFixed(0)} MB (${st.file_count || 0} file)`;
     }
 
     async function saveStorageSettings() {
