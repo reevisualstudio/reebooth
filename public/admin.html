@@ -201,6 +201,7 @@
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
       <button class="nav-btn" id="nav-exp" onclick="switchTab('expenses', this)">Pengeluaran</button>
       <button class="nav-btn" onclick="switchTab('manual', this)">Manual input</button>
+      <button class="nav-btn" id="nav-set" onclick="switchTab('appsettings', this)">Pengaturan</button>
       <button class="nav-btn" id="nav-emp" onclick="switchTab('employees', this)">Karyawan</button>
       <button class="nav-btn" onclick="switchTab('storage', this)">Penyimpanan &amp; tampilan</button>
       <button class="nav-btn" id="nav-users" onclick="switchTab('users', this)">Pengguna</button>
@@ -396,6 +397,17 @@
         <div class="card" style="padding:8px;"><div class="table-wrap"><table>
           <thead><tr><th>Tanggal</th><th>Nama</th><th>Jam kerja</th><th>Overtime</th><th>Gaji</th><th>Lembur</th><th>Bonus</th><th>Total</th><th></th></tr></thead>
           <tbody id="tbody-emp"></tbody></table></div></div>
+      </section>
+
+      <section class="panel" id="tab-appsettings">
+        <div class="panel-header"><h2>Pengaturan</h2></div>
+        <div class="card"><h3 style="margin-top:0;">Tampilan</h3>
+          <div class="row" style="gap:8px;margin-top:10px;"><button class="btn btn-ghost" id="set-light" onclick="setTheme('light')">☀️ Cerah</button><button class="btn btn-ghost" id="set-dark" onclick="setTheme('dark')">🌙 Gelap</button></div></div>
+        <div class="card"><h3 style="margin-top:0;">Penyimpanan Supabase</h3><div id="set-storage" class="muted">Memuat...</div></div>
+        <div class="card"><h3 style="margin-top:0;">Kuota pesan WhatsApp (Fonnte)</h3><div id="set-wa" class="muted">Memuat...</div>
+          <div class="row" style="gap:8px;margin-top:12px;align-items:end;"><div class="field" style="margin:0;max-width:180px;"><label>Kuota per bulan</label><input id="set-wa-limit" type="number" min="1" /></div>
+          <button class="btn btn-ghost" id="btn-wa-limit" onclick="withLoading(this, saveWaLimit)">Simpan kuota</button></div>
+          <p class="small muted" style="margin-top:10px;">Dihitung dari struk yang terkirim lewat aplikasi ini, dan otomatis kembali penuh setiap bulan baru. Kalau kuota habis, input pelanggan tetap bisa dilakukan, hanya struk yang tidak terkirim.</p></div>
       </section>
 
       <section class="panel" id="tab-expenses">
@@ -608,7 +620,7 @@
       $('admin-shell').style.display = 'grid';
       $('lbl-user').textContent = currentUser.username;
       $('lbl-role').textContent = currentUser.role === 'owner' ? 'Owner' : 'Operator';
-      ['nav-users', 'nav-exp', 'nav-emp'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
+      ['nav-users', 'nav-exp', 'nav-emp', 'nav-set'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
       $('btn-clear').style.display = currentUser.role === 'owner' ? '' : 'none';
       $('rev-filter').style.display = currentUser.role === 'owner' ? 'flex' : 'none';
       const now = new Date();
@@ -655,7 +667,7 @@
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       $('tab-' + name).classList.add('active');
-      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers, manual: loadManual, employees: loadEmployees }[name];
+      const run = { monitor: loadMonitor, tokens: loadThemes, newtheme: loadThemes, newtoken: loadTokensTab, frames: loadFramesTab, finance: loadFinance, expenses: loadFinance, storage: loadSettings, users: loadUsers, manual: loadManual, appsettings: loadAppSettings, employees: loadEmployees }[name];
       if (run) run().catch(e => toast(e.message, true));
     }
 
@@ -706,6 +718,20 @@
       } catch (e) { toast(e.message, true); }
     }
     async function togglePaid(id, paid) { try { await api('/api/admin/manual', { method: 'PATCH', body: JSON.stringify({ id, paid }) }); loadManual(); } catch (e) { toast(e.message, true); } }
+    function setTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem('rb_theme', t); darkLabel(); markTheme(); }
+    function markTheme() { const d = document.documentElement.dataset.theme === 'dark'; if ($('set-dark')) { $('set-dark').style.outline = d ? '2px solid var(--ink)' : 'none'; $('set-light').style.outline = d ? 'none' : '2px solid var(--ink)'; } }
+    const bar = (pct, left) => `<div style="height:14px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0;"><div style="height:100%;width:${Math.max(0, Math.min(100, pct))}%;background:${pct < 15 ? 'var(--bad)' : pct < 40 ? '#d99a00' : 'var(--ok)'};"></div></div>`;
+    async function loadAppSettings() {
+      markTheme();
+      const d = await api('/api/admin/quota');
+      const q = d.storage.quota_bytes || 1073741824, leftPct = Math.max(0, 100 - d.storage.used_bytes / q * 100);
+      const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+      $('set-storage').innerHTML = `<div style="font-size:26px;font-weight:700;color:var(--ink);">${leftPct.toFixed(1)}% tersisa</div>${bar(leftPct)}<div class="small">Terpakai ${mb(d.storage.used_bytes)} dari ${mb(q)} · ${d.storage.file_count || 0} file</div>`;
+      const wp = d.wa.limit ? d.wa.left / d.wa.limit * 100 : 0;
+      $('set-wa').innerHTML = `<div style="font-size:26px;font-weight:700;color:var(--ink);">${d.wa.left} pesan tersisa</div>${bar(wp)}<div class="small">Terkirim bulan ${d.month}: ${d.wa.sent} dari ${d.wa.limit}</div>`;
+      $('set-wa-limit').value = d.wa.limit;
+    }
+    async function saveWaLimit() { try { await api('/api/admin/quota', { method: 'POST', body: JSON.stringify({ limit: $('set-wa-limit').value }) }); toast('Kuota disimpan'); await loadAppSettings(); } catch (e) { toast(e.message, true); } }
     async function delOrder(id) {
       if (!confirm('Hapus antrean ini? Pendapatannya ikut terhapus dari laporan.')) return;
       try { await api('/api/admin/manual?id=' + id, { method: 'DELETE' }); toast('Antrean dihapus'); loadManual(); } catch (e) { toast(e.message, true); }
@@ -756,9 +782,11 @@
       box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
       box.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;max-width:420px;width:100%;"><h3 style="margin-top:0;">Struk pelanggan</h3>
         <pre style="white-space:pre-wrap;font-size:13px;background:var(--soft);padding:12px;border-radius:8px;">${esc(txt)}</pre>
-        <div class="row" style="gap:8px;"><button class="btn" id="rc-wa">Kirim struk ke WhatsApp</button><button class="btn btn-ghost" id="rc-x">Tutup</button></div></div>`;
+        <div class="row" style="gap:8px;"><button class="btn" id="rc-wa">Kirim struk ke WhatsApp</button><button class="btn btn-ghost" id="rc-x">Tutup</button></div>
+        <div id="rc-fail" style="display:none;margin-top:12px;"><p class="small" style="color:var(--bad);margin-bottom:8px;">Struk tidak terkirim otomatis. Data tersimpan. Anda bisa kirim manual:</p><button class="btn btn-ghost" id="rc-manual">Kirim manual lewat WhatsApp Web</button></div></div>`;
       document.body.appendChild(box);
       box.querySelector('#rc-x').onclick = () => box.remove();
+      box.querySelector('#rc-manual').onclick = () => { if (!wa) return toast('Nomor WhatsApp kosong', true); window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank'); };
       box.querySelector('#rc-wa').onclick = () => {
         if (!wa) return toast('Nomor WhatsApp kosong', true);
         const shown = o.customer_whatsapp || ('+' + wa);
@@ -774,8 +802,7 @@
         ask.querySelector('#ask-y').onclick = (ev) => withLoading(ev.currentTarget, async () => {
           try { await api('/api/admin/sendwa', { method: 'POST', body: JSON.stringify({ target: wa, message: txt }) }); ask.remove(); box.remove(); toast('Struk terkirim ke WhatsApp'); }
           catch (e) {
-            ask.remove(); toast(e.message, true);
-            if (/FONNTE_TOKEN/.test(e.message)) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank'); // cadangan jika token belum dipasang
+            ask.remove(); toast(e.message, true); box.querySelector('#rc-fail').style.display = 'block';
           }
         });
       };
