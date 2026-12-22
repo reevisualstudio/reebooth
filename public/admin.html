@@ -972,8 +972,14 @@
 
     const wibStart = () => new Date(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10) + 'T00:00:00+07:00').getTime();
     async function clearMonitor(btn) {
-      if (!confirm('Bersihkan layar? SEMUA antrean sebelum hari ini dihapus PERMANEN, termasuk dari laporan pendapatan. Tidak bisa dibatalkan.')) return;
-      await withLoading(btn, async () => { try { await api('/api/admin/monitor', { method: 'POST', body: '{}' }); toast('Layar dibersihkan'); await loadMonitor(); } catch (e) { toast(e.message, true); } });
+      if (!(await askConfirm('Apakah Anda yakin akan menghapus layar? Jika dihapus, pendapatan juga ikut ter-reset.'))) return;
+      await withLoading(btn, async () => {
+        try {
+          const r = await api('/api/admin/monitor', { method: 'POST', body: '{}' });
+          toast(`Layar dibersihkan (${r.deleted || 0} antrean dihapus)`);
+          await loadMonitor();
+        } catch (e) { toast(e.message, true); }
+      });
     }
     async function delSession(id) {
       if (!confirm('Hapus antrean ini? Pendapatannya ikut terhapus dari laporan.')) return;
