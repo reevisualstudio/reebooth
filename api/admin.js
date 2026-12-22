@@ -479,6 +479,10 @@ module.exports = async function handler(req, res) {
       if (req.method === 'GET') return res.status(200).json({ ok: true, orders: await sbFetch('manual_orders?order=created_at.desc&limit=100') });
       const b = await readBody(req);
       if (req.method === 'DELETE') {
+        if (req.query.all === '1') {
+          await sbFetch('manual_orders?created_at=gte.1970-01-01T00:00:00Z', { method: 'DELETE' });
+          return res.status(200).json({ ok: true });
+        }
         await sbFetch(`manual_orders?id=eq.${encodeURIComponent(req.query.id || b.id)}`, { method: 'DELETE' });
         return res.status(200).json({ ok: true });
       }
