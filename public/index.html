@@ -239,6 +239,21 @@
     #view-pick.bw #edit-canvas,#view-pick.bw .pick-item img{filter:grayscale(1);}
     .next-row{display:flex;justify-content:flex-end;margin-top:20px;}
     body #btn-finish-upload{width:auto;min-width:300px;max-width:none;}
+  .opt-row{display:flex;align-items:center;gap:12px;margin:12px 0 0;flex-wrap:wrap;} .opt-label{font-weight:700;font-size:15px;color:var(--text);}
+    .mirror-group{margin:0;border:2px solid var(--a1);} .mirror-group button{padding:13px 22px;font-size:16px;font-weight:700;color:var(--a1);}
+    .mirror-group button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;}
+    #view-shoot .opt-row,#view-shoot .cam-controls{width:min(100%,calc((100vh - 330px) * 16 / 9));}
+    #view-shoot .opt-row{justify-content:center;}
+    .m-bx.rt-wide,.m-bx.wide{max-width:min(860px,94vw);}
+    #rt-big{position:relative;margin:12px auto 0;aspect-ratio:16/9;width:min(100%,calc((100vh - 430px) * 16 / 9));background:#0b0d14;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+    #rt-big img{display:none;width:100%;height:100%;object-fit:contain;} #rt-big.has img{display:block;} #rt-big.has #rt-big-hint{display:none;}
+    #rt-big-hint{color:#aab;font-size:15px;padding:0 16px;} #rt-big-num{position:absolute;top:10px;left:12px;background:rgba(0,0,0,.7);color:#fff;padding:3px 12px;border-radius:99px;font-weight:700;display:none;} #rt-big.has #rt-big-num{display:block;}
+    .retake-grid{grid-template-columns:repeat(10,1fr);gap:6px;margin:12px 0;} .retake-grid .rt{border-width:2.5px;}
+    #view-pick .pick-grid{grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px;}
+    #view-pick .slot-tabs{margin:10px 0 6px;}
+    #view-pick #edit-canvas{width:auto;max-width:100%;max-height:calc(100vh - 530px);min-height:170px;}
+    #view-pick .editor{gap:8px;} #view-pick .sub{margin:2px 0;}
+    #view-pick .next-row{position:sticky;bottom:12px;z-index:5;margin-top:10px;}
   </style>
 <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#ffffff" />
@@ -320,7 +335,7 @@
             <div id="countdown-overlay">3</div>
             <div class="flash-fx" id="flash-fx"></div>
           </div>
-          <div class="mirror-group" id="mirror-group"><button class="on" data-m="1" onclick="setMirror(true)">Mirror</button><button data-m="0" onclick="setMirror(false)">Normal</button></div>
+          <div class="opt-row" id="mirror-row"><span class="opt-label">Tampilan kamera:</span><div class="mirror-group" id="mirror-group"><button class="on" data-m="1" onclick="setMirror(true)">Mirror (seperti cermin)</button><button data-m="0" onclick="setMirror(false)">Normal</button></div></div>
           <div class="cam-controls">
             <button class="btn" id="btn-capture" onclick="captureWithCountdown()"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Ambil foto (<span id="shot-count">0</span>/10)</button>
             <button class="btn btn-secondary" id="btn-auto-shoot" onclick="autoShootRemaining()"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14 15"/><line x1="9" y1="2" x2="15" y2="2"/></svg> Jepret otomatis</button>
@@ -354,7 +369,7 @@
           <div class="pick-grid" id="pick-grid"></div>
           <div class="slot-tabs" id="slot-tabs"></div>
           <div class="editor">
-            <div class="mirror-group" id="filter-group"><button class="on" data-f="0" onclick="setBw(false)">Normal</button><button data-f="1" onclick="setBw(true)">B&amp;W</button></div>
+            <div class="opt-row"><span class="opt-label">Filter foto:</span><div class="mirror-group" id="filter-group"><button class="on" data-f="0" onclick="setBw(false)">Normal (warna)</button><button data-f="1" onclick="setBw(true)">Hitam Putih (B&amp;W)</button></div></div>
             <canvas id="edit-canvas"></canvas>
             <div class="edit-ctrl">
               <button class="btn btn-secondary btn-sm" onclick="nudgeZoom(-0.2)">Zoom −</button>
@@ -402,7 +417,8 @@
     <div class="qty"><button type="button" onclick="changePrint(-1)">−</button><b id="print-qty">0</b><button type="button" onclick="changePrint(1)">+</button></div><p class="sub" id="print-total"></p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-secondary" onclick="sendAll(0)">Tidak, kirim saja</button><button class="btn" onclick="sendAll(state.printQty)">Upload &amp; kirim</button></div></div></div>
   <div class="m-bd" id="m-token"><div class="m-bx"><div class="m-ico" id="tn-icon"></div><h2 id="tn-title"></h2><p class="sub" id="tn-text"></p><button class="btn" id="tn-btn" onclick="$('m-token').classList.remove('open')"></button></div></div>
-  <div class="m-bd" id="m-retake"><div class="m-bx wide"><div class="m-ico"><svg class="ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><h2>Retake foto</h2><p class="sub">Pilih 1 foto yang ingin diulang, atau ulang semua foto.</p>
+  <div class="m-bd" id="m-retake"><div class="m-bx wide rt-wide"><div class="m-ico"><svg class="ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><h2>Retake foto</h2><p class="sub">Pilih 1 foto yang ingin diulang, atau ulang semua foto.</p>
+    <div id="rt-big"><img id="rt-big-img" alt="" /><span id="rt-big-num"></span><div id="rt-big-hint">Pilih foto di bawah untuk melihatnya lebih jelas</div></div>
     <div class="retake-grid" id="retake-grid"></div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-secondary" onclick="closeRetake()">Batal</button><button class="btn" id="btn-rt-one" disabled onclick="retakeOne()">Retake foto terpilih</button><button class="btn btn-secondary" onclick="retakeAll()">Retake semua</button></div></div></div>
   <div class="m-bd" id="m-success"><div class="m-bx"><div class="m-ico"><svg class="ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><h2>Foto Anda berhasil di-upload!</h2><p class="sub">Scan QR code-nya, lalu ambil cetakannya di admin ya.</p><button class="btn" onclick="$('m-success').classList.remove('open')">Lihat QR code</button></div></div>
@@ -946,12 +962,13 @@
     }
     function openRetake() {
       if (state.capturing) return;
-      rtSel = null; $('btn-rt-one').disabled = true;
+      rtSel = null; $('btn-rt-one').disabled = true; $('rt-big').classList.remove('has');
       $('retake-grid').innerHTML = state.shots.map((src, i) => `<div class="rt" onclick="selRetake(${i}, this)"><img src="${src}" alt="" /><b>${i + 1}</b></div>`).join('');
       $('m-retake').classList.add('open');
     }
     function selRetake(i, el) {
       rtSel = i; $('btn-rt-one').disabled = false;
+      $('rt-big').classList.add('has'); $('rt-big-img').src = state.shots[i]; $('rt-big-num').textContent = 'Foto ' + (i + 1);
       document.querySelectorAll('#retake-grid .rt').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
     }
     function closeRetake() { $('m-retake').classList.remove('open'); }
