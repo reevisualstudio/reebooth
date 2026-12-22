@@ -161,6 +161,12 @@
     @media (max-width:860px){.logo-side{flex-basis:100%;object-fit:contain;object-position:left;margin-bottom:8px;}}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px;}
     @keyframes spn{to{transform:rotate(360deg)}}
+  [data-theme="dark"]{--bg:#0f1115;--panel:#181b22;--line:#2b303b;--ink:#e8eaf0;--muted:#9aa3b2;--soft:#222733;--ok-bg:#12301f;--warn-bg:#3a2d0c;--bad-bg:#3a1714;--info:#c3cad8;--info-bg:#252b38;}
+    [data-theme="dark"] body{background:linear-gradient(135deg,#0f1115,#141826 60%,#0e1a22) fixed;}
+    [data-theme="dark"] .sidebar{background:rgba(24,27,34,.92);}
+    [data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea,[data-theme="dark"] .btn-ghost,[data-theme="dark"] .btn-danger,[data-theme="dark"] .modal-box{background:var(--panel);color:var(--ink);}
+    [data-theme="dark"] .logo-side,[data-theme="dark"] .logo-login{filter:invert(1);}
+    [data-theme="dark"] .card{box-shadow:none;}
   </style>
 </head>
 <body>
@@ -190,7 +196,6 @@
       <img class="logo-side" src="/logo.png" alt="ReeStudio" />
       <button class="nav-btn active" onclick="switchTab('monitor', this)">Live monitor</button>
       <button class="nav-btn" onclick="switchTab('tokens', this)">Tema &amp; harga</button>
-      <button class="nav-btn" onclick="switchTab('newtheme', this)">Tambah tema</button>
       <button class="nav-btn" onclick="switchTab('newtoken', this)">Buat token</button>
       <button class="nav-btn" onclick="switchTab('frames', this)">Frame 4R</button>
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
@@ -200,6 +205,7 @@
       <button class="nav-btn" onclick="switchTab('storage', this)">Penyimpanan &amp; tampilan</button>
       <button class="nav-btn" id="nav-users" onclick="switchTab('users', this)">Pengguna</button>
       <div class="sidebar-footer">
+        <button class="btn btn-ghost" id="btn-dark" onclick="toggleDark()" style="width:100%;margin-bottom:8px;">🌙 Mode gelap</button>
         <div class="small muted" style="margin-bottom:8px;"><strong id="lbl-user" style="color:var(--ink);">-</strong> · <span id="lbl-role">-</span></div>
         <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="handleLogout()">Keluar</button>
       </div>
@@ -239,6 +245,14 @@
       <!-- TOKEN & HARGA -->
       <section class="panel" id="tab-tokens">
         <div class="panel-header"><h2>Tema &amp; harga</h2></div>
+        <div class="card"><div class="card-head"><h3>Tema baru</h3><span class="small muted">Harga dihitung per orang</span></div>
+            <div class="row" style="margin-bottom:14px;">
+              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
+              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
+              <div class="field"><label>Durasi (menit)</label><input id="th-duration" type="number" min="1" max="120" value="10" /></div>
+              <button class="btn" onclick="addTheme()">Tambah tema</button>
+            </div>
+        </div>
 
         <div class="grid-2" style="align-items:start;">
           <div class="card">
@@ -260,18 +274,6 @@
           </div>
         </div>
 
-      </section>
-
-      <section class="panel" id="tab-newtheme">
-        <div class="panel-header"><h2>Tambah tema baru</h2></div>
-        <div class="card"><div class="card-head"><h3>Tema baru</h3><span class="small muted">Harga dihitung per orang</span></div>
-            <div class="row" style="margin-bottom:14px;">
-              <div class="field"><label>Nama tema</label><input id="th-name" placeholder="Contoh: Pastel" /></div>
-              <div class="field"><label>Harga per orang (Rp)</label><input id="th-price" type="number" min="0" placeholder="15000" /></div>
-              <div class="field"><label>Durasi (menit)</label><input id="th-duration" type="number" min="1" max="120" value="10" /></div>
-              <button class="btn" onclick="addTheme()">Tambah tema</button>
-            </div>
-        </div>
       </section>
 
       <section class="panel" id="tab-newtoken">
@@ -339,6 +341,7 @@
               <label class="small muted">Hari</label><input type="date" id="rev-date" style="width:auto;" onchange="$('rev-month').value='';loadFinance()" />
               <label class="small muted">Bulan</label><input type="month" id="rev-month" style="width:auto;" onchange="$('rev-date').value='';loadFinance()" />
             </div>
+            <button class="btn btn-ghost" onclick="withLoading(this, loadFinance)">Refresh</button>
             <button class="btn btn-ghost" onclick="downloadRevenuePDF()">Unduh PDF</button>
           </div>
         </div>
@@ -367,7 +370,7 @@
           <div class="field"><label>Status</label><select id="mo-paid"><option value="1">Selesai (lunas)</option><option value="0">Belum</option></select></div>
         </div>
         <div class="field"><label>Catatan</label><input id="mo-note" /></div>
-        <div id="mo-preview" class="card" style="background:#f4f5fa;margin:12px 0;"></div>
+        <div id="mo-preview" class="card" style="background:var(--soft);margin:12px 0;"></div>
         <button class="btn" id="btn-manual" onclick="saveManual()">Buat antrean &amp; struk</button></div>
         <div class="card" style="padding:8px;margin-top:16px;"><div class="table-wrap"><table>
           <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th></th></tr></thead>
@@ -544,6 +547,10 @@
   <div id="toast"></div>
 
   <script>
+    document.documentElement.dataset.theme = localStorage.getItem("rb_theme") || "light";
+    function toggleDark() { const d = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = d ? "dark" : "light"; localStorage.setItem("rb_theme", d ? "dark" : "light"); darkLabel(); }
+    function darkLabel() { const b = document.getElementById("btn-dark"); if (b) b.textContent = document.documentElement.dataset.theme === "dark" ? "☀️ Mode cerah" : "🌙 Mode gelap"; }
+    darkLabel();
     let authToken = localStorage.getItem('rb_admin_token') || '';
     let currentUser = null;
     let financeData = null;
@@ -661,7 +668,9 @@
         <td><strong>${esc(o.customer_name)}</strong><div class="small muted">${esc(o.customer_whatsapp || '')}</div></td><td>${esc(o.tema)}</td>
         <td class="num">${rp(o.price)}</td><td>${o.payment_method.toUpperCase()} · ${o.paid ? '<span class="badge b-info">Selesai</span>' : '<span class="badge b-warn">Belum</span>'}</td>
         <td><button class="btn btn-ghost" onclick='showReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Struk</button>
-        <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada antrean manual</td></tr>';
+        <button class="btn btn-ghost" onclick='editOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Edit</button>
+        <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button>
+        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Belum ada antrean manual</td></tr>';
     }
     function moTheme() { const t = themeCache.find(x => x.name === $('mo-tema').value); if (t) $('mo-dur').value = t.duration_minutes || 10; moPreview(); }
     function moPreview() {
@@ -694,12 +703,46 @@
       } catch (e) { toast(e.message, true); }
     }
     async function togglePaid(id, paid) { try { await api('/api/admin/manual', { method: 'PATCH', body: JSON.stringify({ id, paid }) }); loadManual(); } catch (e) { toast(e.message, true); } }
+    async function delOrder(id) {
+      if (!confirm('Hapus antrean ini? Pendapatannya ikut terhapus dari laporan.')) return;
+      try { await api('/api/admin/manual?id=' + id, { method: 'DELETE' }); toast('Antrean dihapus'); loadManual(); } catch (e) { toast(e.message, true); }
+    }
+    function editOrder(o) {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;';
+      const themes = themeCache.map(t => `<option>${esc(t.name)}</option>`).join('');
+      box.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;max-width:440px;width:100%;">
+        <h3 style="margin-top:0;">Edit antrean: ${esc(o.customer_name)}</h3>
+        <div class="field"><label>Tambah cetak (lembar · ${rp(addons.print_price)} / lembar, 1 lembar = 2 strip)</label><input id="ed-p" type="number" min="0" value="0" /></div>
+        <div class="field"><label>Tambah waktu (x 5 menit · ${rp(addons.time_price)} / 5 menit)</label><input id="ed-t" type="number" min="0" value="0" /></div>
+        <div class="field"><label>Tambah sesi - tema</label><select id="ed-s"><option value="">Tidak ada</option>${themes}</select></div>
+        <div class="field"><label>Tambah sesi - jumlah orang</label><input id="ed-n" type="number" min="1" value="1" /></div>
+        <div class="card" style="background:var(--soft);margin:8px 0 12px;"><div class="small muted">Total sebelumnya: ${rp(o.price)}</div>
+          <div class="small muted" id="ed-add"></div><div style="font-size:20px;font-weight:700;" id="ed-total"></div></div>
+        <div class="row" style="gap:8px;"><button class="btn" id="ed-save">Save</button><button class="btn btn-ghost" id="ed-x">Batal</button></div></div>`;
+      document.body.appendChild(box);
+      const g = (i) => box.querySelector('#' + i);
+      const calc = () => {
+        const t = themeCache.find(x => x.name === g('ed-s').value);
+        const add = (+g('ed-p').value || 0) * addons.print_price + (+g('ed-t').value || 0) * addons.time_price + (t ? Math.max(1, +g('ed-n').value || 1) * Number(t.price_per_person) : 0);
+        g('ed-add').textContent = 'Tambahan: ' + rp(add); g('ed-total').textContent = 'Total baru: ' + rp(Number(o.price) + add); return add;
+      };
+      box.addEventListener('input', calc); calc();
+      g('ed-x').onclick = () => box.remove();
+      g('ed-save').onclick = () => withLoading(g('ed-save'), async () => {
+        try {
+          const r = await api('/api/admin/manual', { method: 'PATCH', body: JSON.stringify({ id: o.id, action: 'edit', add_prints: g('ed-p').value, add_time_blocks: g('ed-t').value, add_session_tema: g('ed-s').value, add_session_people: g('ed-n').value }) });
+          box.remove(); loadManual(); showReceipt(r.order);
+        } catch (e) { toast(e.message, true); }
+      });
+    }
     function receiptText(o) {
       const L = ['*STRUK REEBOOTH - ReeStudio*', new Date(o.created_at).toLocaleString('id-ID'), '------------------------',
         `Nama: ${o.customer_name}`, `Tema: ${o.tema}`, `Jumlah orang: ${o.people_count}`, `Durasi foto: ${o.photo_minutes} menit`,
         `Tambahan waktu: ${o.extra_minutes} menit`, `Pembayaran: ${o.payment_method.toUpperCase()} (${o.paid ? 'Lunas' : 'Belum bayar'})`,
         `*Total: ${rp(o.price)}*`];
       if (o.note) L.push(`Catatan: ${o.note}`);
+      (o.extras || []).forEach(x => L.splice(L.findIndex(l => l.startsWith('*Total')), 0, `+ ${x.label}: ${rp(x.amount)}`));
       L.push('------------------------', 'Terima kasih sudah berfoto di ReeStudio!');
       return L.join('\n');
     }
@@ -708,8 +751,8 @@
       let wa = String(o.customer_whatsapp || '').replace(/\D/g, ''); if (wa.startsWith('0')) wa = '62' + wa.slice(1);
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
-      box.innerHTML = `<div style="background:#fff;border-radius:14px;padding:20px;max-width:420px;width:100%;"><h3 style="margin-top:0;">Struk pelanggan</h3>
-        <pre style="white-space:pre-wrap;font-size:13px;background:#f4f5fa;padding:12px;border-radius:8px;">${esc(txt)}</pre>
+      box.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;max-width:420px;width:100%;"><h3 style="margin-top:0;">Struk pelanggan</h3>
+        <pre style="white-space:pre-wrap;font-size:13px;background:var(--soft);padding:12px;border-radius:8px;">${esc(txt)}</pre>
         <div class="row" style="gap:8px;"><button class="btn" id="rc-wa">Kirim ke WhatsApp</button><button class="btn btn-ghost" id="rc-x">Tutup</button></div></div>`;
       document.body.appendChild(box);
       box.querySelector('#rc-x').onclick = () => box.remove();
