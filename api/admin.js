@@ -62,11 +62,10 @@ module.exports = async function handler(req, res) {
     if (route === 'monitor') {
       const wibDay = new Date(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00+07:00`);
       if (req.method === 'POST') {
-        // Bersihkan layar (khusus owner): hapus permanen semua sesi & antrean manual sebelum hari ini, termasuk dari laporan.
-        const cut = encodeURIComponent(wibDay.toISOString());
-        await sbFetch(`sessions?started_at=lt.${cut}`, { method: 'DELETE' });
-        await sbFetch(`manual_orders?created_at=lt.${cut}`, { method: 'DELETE' });
-        return res.status(200).json({ ok: true });
+        // Bersihkan layar (khusus owner): hapus permanen SEMUA sesi & antrean manual, sehingga pendapatan ikut ter-reset.
+        const gone = await sbFetch('sessions?started_at=gte.1970-01-01T00:00:00Z', { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+        const goneManual = await sbFetch('manual_orders?created_at=gte.1970-01-01T00:00:00Z', { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+        return res.status(200).json({ ok: true, deleted: (gone || []).length, deleted_manual: (goneManual || []).length });
       }
       if (req.method === 'DELETE') {
         if (!req.query.id) return res.status(400).json({ ok: false, error: 'ID sesi wajib diisi' });
