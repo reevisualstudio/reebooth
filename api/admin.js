@@ -45,7 +45,8 @@ function calcGrowth(current, previous) {
 
 module.exports = async function handler(req, res) {
   const route = String((req.query && req.query.route) || '').replace(/^\/+/, '');
-  const user = requireAuth(req, res, route === 'users' ? 'owner' : null);
+  const ownerOnly = ['users', 'employees', 'worklogs'].includes(route) || (route === 'finance' && req.method !== 'GET');
+  const user = requireAuth(req, res, ownerOnly ? 'owner' : null);
   if (!user) return;
 
   try {
@@ -361,6 +362,84 @@ module.exports = async function handler(req, res) {
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
 
+    if (route === 'employees') {
+      if (req.method === 'GET') return res.status(200).json({ ok: true, employees: await sbFetch('employees?active=eq.true&order=name.asc') });
+      const b = await readBody(req);
+      if (req.method === 'POST') {
+        const name = String(b.name || '').trim();
+        if (!name) return res.status(400).json({ ok: false, error: 'Nama karyawan wajib diisi' });
+        const c = await sbFetch('employees', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { name } });
+        return res.status(200).json({ ok: true, employee: c[0] });
+      }
+      if (req.method === 'DELETE') {
+        await sbFetch(`employees?id=eq.${encodeURIComponent(req.query.id || b.id)}`, { method: 'PATCH', body: { active: false } });
+        return res.status(200).json({ ok: true });
+      }
+    }
+
+    if (route === 'worklogs') {
+      if (req.method === 'GET') {
+        let q = 'work_logs?select=*,employees(name)&order=work_date.desc,created_at.desc&limit=1000';
+        const m = String(req.query.month || '');
+        if (/^\d{4}-\d{2}$/.test(m)) {
+          const [y, mo] = m.split('-').map(Number);
+          const next = mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`;
+          q += `&work_date=gte.${m}-01&work_date=lt.${next}`;
+        }
+        if (req.query.employee_id) q += `&employee_id=eq.${encodeURIComponent(req.query.employee_id)}`;
+        return res.status(200).json({ ok: true, logs: await sbFetch(q) });
+      }
+      const b = await readBody(req);
+      if (req.method === 'POST') {
+        if (!b.employee_id || !b.work_date) return res.status(400).json({ ok: false, error: 'Karyawan dan tanggal kerja wajib diisi' });
+        const c = await sbFetch('work_logs', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
+          employee_id: b.employee_id, work_date: b.work_date,
+          work_hours: Math.max(0, Number(b.work_hours) || 0), overtime_hours: Math.max(0, Number(b.overtime_hours) || 0),
+          bonus: Math.round(Math.max(0, Number(b.bonus) || 0)), note: b.note ? String(b.note).trim() : null, created_by: user.username } });
+        return res.status(200).json({ ok: true, log: c[0] });
+      }
+      if (req.method === 'DELETE') {
+        await sbFetch(`work_logs?id=eq.${encodeURIComponent(req.query.id || b.id)}`, { method: 'DELETE' });
+        return res.status(200).json({ ok: true });
+      }
+    }
+
+    if (route === 'manual') {
+      if (req.method === 'GET') return res.status(200).json({ ok: true, orders: await sbFetch('manual_orders?order=created_at.desc&limit=100') });
+      const b = await readBody(req);
+      if (req.method === 'PATCH') {
+        const u = await sbFetch(`manual_orders?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { paid: !!b.paid } });
+        return res.status(200).json({ ok: true, order: u[0] });
+      }
+      if (req.method === 'POST') {
+        const name = String(b.customer_name || '').trim();
+        if (!name) return res.status(400).json({ ok: false, error: 'Nama pelanggan wajib diisi' });
+        const th = await sbFetch(`themes?name=eq.${encodeURIComponent(String(b.tema || ''))}&limit=1`);
+        const theme = th && th[0];
+        if (!theme) return res.status(400).json({ ok: false, error: 'Pilih tema terlebih dahulu' });
+        const addons = await getAddonPrices();
+        const people = clampInt(b.people_count, 1, 20);
+        const blocks = clampInt(b.extra_time_blocks, 0, 12);
+        const photoMin = clampInt(b.photo_minutes || theme.duration_minutes || BASE_DURATION_MINUTES, 1, 120);
+        const extraMin = blocks * TIME_BLOCK_MINUTES;
+        const price = people * Number(theme.price_per_person || 0) + blocks * addons.time_price;
+        const code = generateCode();
+        // Token dibuat otomatis agar pelanggan bisa langsung foto. Harga token 0 karena pembayaran dicatat di pesanan manual.
+        await sbFetch('tokens', { method: 'POST', body: {
+          code, label: name, tema: theme.name, people_count: people, extra_minutes: extraMin,
+          base_price: Number(theme.price_per_person || 0), extra_person_price: Number(theme.price_per_person || 0),
+          extra_time_price: addons.time_price, extra_print_price: addons.print_price, extra_prints: 0, price: 0,
+          max_uses: 1, duration_minutes: photoMin + extraMin, active: true,
+          created_by: `${user.username} (${user.role === 'owner' ? 'Owner' : 'Admin'})` } });
+        const c = await sbFetch('manual_orders', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
+          customer_name: name, customer_whatsapp: String(b.customer_whatsapp || '').trim(), tema: theme.name,
+          people_count: people, photo_minutes: photoMin, extra_minutes: extraMin, price,
+          payment_method: b.payment_method === 'qris' ? 'qris' : 'cash', paid: !!b.paid,
+          note: b.note ? String(b.note).trim() : null, token_code: code, created_by: user.username } });
+        return res.status(200).json({ ok: true, order: c[0] });
+      }
+    }
+
     if (route === 'finance') {
       if (req.method === 'GET') {
         const now = new Date();
@@ -375,7 +454,27 @@ module.exports = async function handler(req, res) {
         const startOfPrevYear = new Date(now.getFullYear() - 1, 0, 1);
 
         const sessions = await sbFetch(`sessions?started_at=gte.${encodeURIComponent(startOfPrevYear.toISOString())}&order=started_at.desc`);
-        const expenses = await sbFetch('expenses?order=expense_date.desc,created_at.desc&limit=500');
+        const expenses = user.role === 'owner' ? await sbFetch('expenses?order=expense_date.desc,created_at.desc&limit=500') : [];
+        const manual = await sbFetch(`manual_orders?paid=eq.true&created_at=gte.${encodeURIComponent(startOfPrevYear.toISOString())}`);
+        for (const m of manual || []) sessions.push({ id: m.id, started_at: m.created_at, price: m.price, customer_name: m.customer_name, tema: m.tema, token_code: m.token_code, manual: true });
+        sessions.sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
+        // Filter periode (WIB): satu hari atau satu bulan. Operator hanya hari ini.
+        const wib = (d) => new Date(new Date(d).getTime() + 7 * 3600000).toISOString();
+        const todayWib = wib(Date.now()).slice(0, 10);
+        let pFrom, pTo, pLabel;
+        const qDate = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
+        const qRv = /^\d{4}-\d{2}$/.test(req.query.rv_month || '') ? req.query.rv_month : '';
+        if (user.role === 'owner' && qRv && !qDate) {
+          const [py, pm] = qRv.split('-').map(Number);
+          pFrom = new Date(`${qRv}-01T00:00:00+07:00`);
+          pTo = new Date(`${pm === 12 ? py + 1 : py}-${String(pm === 12 ? 1 : pm + 1).padStart(2, '0')}-01T00:00:00+07:00`);
+          pLabel = `Bulan ${qRv}`;
+        } else {
+          const d = user.role === 'owner' && qDate ? qDate : todayWib;
+          pFrom = new Date(`${d}T00:00:00+07:00`); pTo = new Date(pFrom.getTime() + 86400000); pLabel = `Tanggal ${d}`;
+        }
+        const periodRows = sessions.filter((x) => { const t = new Date(x.started_at); return t >= pFrom && t < pTo; });
+        const period = { label: pLabel, total: periodRows.reduce((a, x) => a + Number(x.price || 0), 0), count: periodRows.length };
 
         let revDay = 0, revPrevDay = 0, revWeek = 0, revPrevWeek = 0, revMonth = 0, revPrevMonth = 0, revYear = 0, revPrevYear = 0;
         for (const s of sessions || []) {
@@ -387,7 +486,7 @@ module.exports = async function handler(req, res) {
           if (dt >= startOfYear) revYear += p; else if (dt >= startOfPrevYear) revPrevYear += p;
         }
 
-        const visibleSessions = user.role === 'owner' ? sessions : (sessions || []).filter((s) => new Date(s.started_at) >= startOfDay);
+        const visibleSessions = periodRows;
         const selectedMonth = req.query.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const monthlyExpenses = (expenses || []).filter((e) => String(e.expense_date || '').startsWith(selectedMonth));
         const totalMonthlyExpense = monthlyExpenses.reduce((acc, e) => acc + Number(e.price || 0), 0);
@@ -406,7 +505,8 @@ module.exports = async function handler(req, res) {
           summary,
           sessions: visibleSessions,
           expenses,
-          monthly_report: {
+          period,
+          monthly_report: user.role !== 'owner' ? null : {
             month: selectedMonth,
             revenue: monthlyRevenue,
             expense: totalMonthlyExpense,
