@@ -45,7 +45,7 @@ function calcGrowth(current, previous) {
 
 module.exports = async function handler(req, res) {
   const route = String((req.query && req.query.route) || '').replace(/^\/+/, '');
-  const ownerOnly = ['users', 'employees', 'worklogs'].includes(route) || (route === 'finance' && req.method !== 'GET');
+  const ownerOnly = ['users', 'employees', 'worklogs'].includes(route) || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE');
   const user = requireAuth(req, res, ownerOnly ? 'owner' : null);
   if (!user) return;
 
@@ -407,6 +407,31 @@ module.exports = async function handler(req, res) {
     if (route === 'manual') {
       if (req.method === 'GET') return res.status(200).json({ ok: true, orders: await sbFetch('manual_orders?order=created_at.desc&limit=100') });
       const b = await readBody(req);
+      if (req.method === 'DELETE') {
+        await sbFetch(`manual_orders?id=eq.${encodeURIComponent(req.query.id || b.id)}`, { method: 'DELETE' });
+        return res.status(200).json({ ok: true });
+      }
+      if (req.method === 'PATCH' && b.action === 'edit') {
+        const rows = await sbFetch(`manual_orders?id=eq.${encodeURIComponent(b.id)}&limit=1`);
+        const o = rows && rows[0];
+        if (!o) return res.status(404).json({ ok: false, error: 'Antrean tidak ditemukan' });
+        const addons = await getAddonPrices();
+        const extras = Array.isArray(o.extras) ? o.extras.slice() : [];
+        let add = 0, addMin = 0;
+        const prints = clampInt(b.add_prints, 0, 20), blocks = clampInt(b.add_time_blocks, 0, 12);
+        if (prints) { const a = prints * addons.print_price; add += a; extras.push({ label: `Tambah cetak ${prints} lembar`, amount: a }); }
+        if (blocks) { const a = blocks * addons.time_price; add += a; addMin = blocks * TIME_BLOCK_MINUTES; extras.push({ label: `Tambah waktu ${addMin} menit`, amount: a }); }
+        if (b.add_session_tema) {
+          const th = await sbFetch(`themes?name=eq.${encodeURIComponent(String(b.add_session_tema))}&limit=1`);
+          if (!th || !th[0]) return res.status(400).json({ ok: false, error: 'Tema sesi tambahan tidak ditemukan' });
+          const ppl = clampInt(b.add_session_people, 1, 20), a = ppl * Number(th[0].price_per_person || 0);
+          add += a; extras.push({ label: `Tambah sesi ${th[0].name} (${ppl} orang)`, amount: a });
+        }
+        if (!extras.length || add === 0 && !addMin && extras.length === (o.extras || []).length) return res.status(400).json({ ok: false, error: 'Tidak ada perubahan' });
+        const u = await sbFetch(`manual_orders?id=eq.${encodeURIComponent(o.id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+          body: { price: Number(o.price) + add, extra_minutes: Number(o.extra_minutes) + addMin, extra_prints: Number(o.extra_prints || 0) + prints, extras } });
+        return res.status(200).json({ ok: true, order: u[0] });
+      }
       if (req.method === 'PATCH') {
         const u = await sbFetch(`manual_orders?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { paid: !!b.paid } });
         return res.status(200).json({ ok: true, order: u[0] });
@@ -434,16 +459,17 @@ module.exports = async function handler(req, res) {
 
     if (route === 'finance') {
       if (req.method === 'GET') {
-        const now = new Date();
-        const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const OFF = 7 * 3600000; // WIB
+        const now = new Date(Date.now() + OFF); // komponen UTC = waktu WIB
+        const Y = now.getUTCFullYear(), M = now.getUTCMonth(), D = now.getUTCDate();
+        const startOfDay = new Date(Date.UTC(Y, M, D) - OFF);
         const startOfPrevDay = new Date(startOfDay.getTime() - 86400000);
-        const startOfWeek = new Date(startOfDay);
-        startOfWeek.setDate(startOfDay.getDate() - startOfDay.getDay());
+        const startOfWeek = new Date(startOfDay.getTime() - now.getUTCDay() * 86400000);
         const startOfPrevWeek = new Date(startOfWeek.getTime() - 7 * 86400000);
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        const startOfYear = new Date(now.getFullYear(), 0, 1);
-        const startOfPrevYear = new Date(now.getFullYear() - 1, 0, 1);
+        const startOfMonth = new Date(Date.UTC(Y, M, 1) - OFF);
+        const startOfPrevMonth = new Date(Date.UTC(Y, M - 1, 1) - OFF);
+        const startOfYear = new Date(Date.UTC(Y, 0, 1) - OFF);
+        const startOfPrevYear = new Date(Date.UTC(Y - 1, 0, 1) - OFF);
 
         const sessions = await sbFetch(`sessions?started_at=gte.${encodeURIComponent(startOfPrevYear.toISOString())}&order=started_at.desc`);
         const expenses = user.role === 'owner' ? await sbFetch('expenses?order=expense_date.desc,created_at.desc&limit=500') : [];
@@ -479,7 +505,7 @@ module.exports = async function handler(req, res) {
         }
 
         const visibleSessions = periodRows;
-        const selectedMonth = req.query.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const selectedMonth = req.query.month || `${Y}-${String(M + 1).padStart(2, '0')}`;
         const monthlyExpenses = (expenses || []).filter((e) => String(e.expense_date || '').startsWith(selectedMonth));
         const totalMonthlyExpense = monthlyExpenses.reduce((acc, e) => acc + Number(e.price || 0), 0);
         const monthlyRevenue = (sessions || []).filter((s) => String(s.started_at || '').startsWith(selectedMonth)).reduce((acc, s) => acc + Number(s.price || 0), 0);
