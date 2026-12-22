@@ -178,6 +178,12 @@
     .rc-row{display:flex;justify-content:space-between;gap:10px;margin:4px 0;} .rc-row b{text-align:right;word-break:break-word;}
     .rc-total{font-size:17px;} .rc-foot{text-align:center;font-size:11px;color:#6b5a1e;}
   </style>
+<link rel="manifest" href="/admin.webmanifest" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
 </head>
 <body>
 
@@ -210,7 +216,7 @@
       <button class="nav-btn" onclick="switchTab('finance', this)">Pendapatan</button>
       <button class="nav-btn" id="nav-exp" onclick="switchTab('expenses', this)">Pengeluaran</button>
       <button class="nav-btn" id="nav-emp" onclick="switchTab('employees', this)">Karyawan</button>
-      <button class="nav-btn" onclick="switchTab('storage', this)">Drive Pelanggan</button>
+      <button class="nav-btn" id="nav-drv" onclick="switchTab('storage', this)">Drive Pelanggan</button>
       <button class="nav-btn" id="nav-set" onclick="switchTab('appsettings', this)">Pengaturan</button>
       <div class="sidebar-footer">
         <button class="btn btn-ghost" id="btn-dark" onclick="toggleDark()" style="width:100%;margin-bottom:8px;">🌙 Mode gelap</button>
@@ -333,6 +339,7 @@
       <section class="panel" id="tab-employees">
         <div class="panel-header"><h2>Karyawan</h2></div>
         <div class="card"><div class="row" style="gap:8px;"><input id="emp-new" placeholder="Nama karyawan baru" style="max-width:240px;" /><input id="emp-wa" placeholder="WhatsApp 08xxxxxxxxxx" style="max-width:220px;" /><button class="btn" id="btn-emp" onclick="addEmployee()">Tambah karyawan</button></div></div>
+        <div class="card" style="padding:8px;"><div class="table-wrap"><table><thead><tr><th>Karyawan</th><th>WhatsApp</th><th></th></tr></thead><tbody id="tbody-empl"></tbody></table></div></div>
         <div class="card"><h3 style="margin-top:0;">Catat kerja</h3><div class="grid-3" style="gap:12px;">
           <div class="field"><label>Nama</label><select id="wl-emp"></select></div>
           <div class="field"><label>Tanggal kerja</label><input id="wl-date" type="date" /></div>
@@ -628,7 +635,7 @@
       $('admin-shell').style.display = 'grid';
       $('lbl-user').textContent = currentUser.username;
       $('lbl-role').textContent = currentUser.role === 'owner' ? 'Owner' : 'Operator';
-      ['nav-exp', 'nav-emp', 'nav-set'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
+      ['nav-exp', 'nav-emp', 'nav-set', 'nav-drv'].forEach(i => $(i).style.display = currentUser.role === 'owner' ? 'block' : 'none');
       $('btn-clear').style.display = currentUser.role === 'owner' ? '' : 'none';
       $('rev-filter').style.display = currentUser.role === 'owner' ? 'flex' : 'none';
       const now = new Date();
@@ -858,13 +865,14 @@
       const keep = $('emp-filter').value;
       empList = (await api('/api/admin/employees')).employees || [];
       const opts = empList.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+      $('tbody-empl').innerHTML = empList.map(e => `<tr><td><strong>${esc(e.name)}</strong></td><td>${esc(e.whatsapp || '-')}</td><td><button class="btn btn-ghost" onclick="editEmployee('${e.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty">Belum ada karyawan</td></tr>';
       $('wl-emp').innerHTML = opts;
       $('emp-filter').innerHTML = '<option value="">Semua karyawan</option>' + opts; $('emp-filter').value = keep;
       const q = `?month=${$('emp-month').value}` + ($('emp-filter').value ? `&employee_id=${$('emp-filter').value}` : '');
       empLogs = (await api('/api/admin/worklogs' + q)).logs || [];
       $('tbody-emp').innerHTML = empLogs.map(l => { const p = calcPay(l); return `<tr><td>${l.work_date}</td><td>${esc(l.employees ? l.employees.name : '-')}</td><td>${l.work_hours} jam</td><td>${l.overtime_hours} jam</td>
         <td class="num">${rp(p.w)}</td><td class="num">${rp(p.o)}</td><td class="num">${rp(p.b)}</td><td class="num"><strong>${rp(p.t)}</strong></td>
-        <td><button class="btn btn-ghost" onclick="delLog('${l.id}')">Hapus</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Belum ada data kerja</td></tr>';
+        <td><button class="btn btn-ghost" onclick="editLog('${l.id}')">Edit</button> <button class="btn btn-ghost" onclick="delLog('${l.id}')">Hapus</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Belum ada data kerja</td></tr>';
     }
     async function addEmployee() { return withLoading($('btn-emp'), addEmployeeRun); }
     async function addEmployeeRun() { try { await api('/api/admin/employees', { method: 'POST', body: JSON.stringify({ name: $('emp-new').value, whatsapp: $('emp-wa').value }) }); $('emp-new').value = ''; $('emp-wa').value = ''; loadEmployees(); } catch (e) { toast(e.message, true); } }
@@ -873,42 +881,32 @@
       try { await api('/api/admin/worklogs', { method: 'POST', body: JSON.stringify({ employee_id: $('wl-emp').value, work_date: $('wl-date').value, work_hours: $('wl-hours').value, overtime_hours: $('wl-ot').value, bonus: $('wl-bonus').value, note: $('wl-note').value }) });
         $('wl-ot').value = 0; $('wl-bonus').value = 0; $('wl-note').value = ''; toast('Tersimpan'); loadEmployees(); } catch (e) { toast(e.message, true); }
     }
-    async function delLog(id) { if (!confirm('Hapus data ini?')) return; try { await api('/api/admin/worklogs?id=' + id, { method: 'DELETE' }); loadEmployees(); } catch (e) { toast(e.message, true); } }
-    function askYesNo(html, onYes) {
-      const ask = document.createElement('div');
-      ask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1100;display:flex;align-items:center;justify-content:center;padding:16px;';
-      ask.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:22px;max-width:380px;width:100%;text-align:center;">${html}<div class="row" style="gap:8px;justify-content:center;margin-top:16px;"><button class="btn" id="yn-y">Ya</button><button class="btn btn-ghost" id="yn-n">Tidak</button></div></div>`;
-      document.body.appendChild(ask);
-      ask.querySelector('#yn-n').onclick = () => ask.remove();
-      ask.querySelector('#yn-y').onclick = (ev) => withLoading(ev.currentTarget, async () => { try { await onYes(); } finally { ask.remove(); } });
-    }
-    function showSlip(doc, month) {
-      const empId = $('emp-filter').value, emp = empList.find(e => e.id === empId);
-      const url = URL.createObjectURL(doc.output('blob')), b64 = doc.output('datauristring').split(',')[1];
-      const fname = `slip-gaji-${emp ? emp.name.replace(/\W+/g, '_') + '-' : ''}${month}.pdf`;
+    function editModal(title, fields, onSave) {
       const box = document.createElement('div');
-      box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
-      box.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:16px;width:min(900px,100%);height:min(92vh,900px);display:flex;flex-direction:column;gap:10px;">
-        <iframe src="${url}" style="flex:1;border:1px solid var(--line);border-radius:8px;background:#fff;"></iframe>
-        <div class="row" style="gap:8px;flex-wrap:wrap;">${emp ? '<button class="btn" id="sl-wa">Kirim ke WhatsApp ' + esc(emp.name) + '</button>' : '<span class="small muted">Pilih satu karyawan untuk mengirim slip lewat WhatsApp.</span>'}
-          <a class="btn btn-ghost" href="${url}" download="${fname}">Unduh PDF</a><button class="btn btn-ghost" id="sl-x">Tutup</button></div></div>`;
+      box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;';
+      box.innerHTML = `<div style="background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;max-width:420px;width:100%;"><h3 style="margin-top:0;">${esc(title)}</h3>
+        ${fields.map(f => `<div class="field"><label>${esc(f.label)}</label><input data-k="${f.key}" type="${f.type || 'text'}" ${f.step ? 'step="' + f.step + '"' : ''} min="0" value="${esc(f.value ?? '')}" /></div>`).join('')}
+        <div class="row" style="gap:8px;"><button class="btn" id="em-save">Simpan</button><button class="btn btn-ghost" id="em-x">Batal</button></div></div>`;
       document.body.appendChild(box);
-      box.querySelector('#sl-x').onclick = () => box.remove();
-      if (!emp) return;
-      box.querySelector('#sl-wa').onclick = async () => {
-        let wa = emp.whatsapp || '';
-        if (!wa) { wa = (prompt(`Nomor WhatsApp ${emp.name} belum diisi. Masukkan nomor (08xxxxxxxxxx):`) || '').trim(); if (!wa) return;
-          try { await api('/api/admin/employees', { method: 'PATCH', body: JSON.stringify({ id: emp.id, whatsapp: wa }) }); emp.whatsapp = wa; } catch (e) { return toast(e.message, true); } }
-        const p = empLogs.reduce((a, l) => { const c = calcPay(l); a.t += c.t; return a; }, { t: 0 });
-        const msg = `Slip gaji ${emp.name} periode ${month}\nTotal diterima: ${rp(p.t)}\n\n- ReeStudio`;
-        askYesNo(`<div style="font-size:34px;">💬</div><h3 style="margin:6px 0;">Kirim slip gaji?</h3><p class="muted">Apakah Anda akan mengirim slip gaji ke nomor WhatsApp ini?</p><p style="font-size:20px;font-weight:700;">${esc(wa)}</p>`, async () => {
-          try {
-            const r = await api('/api/admin/sendwa', { method: 'POST', body: JSON.stringify({ target: wa, message: msg, file_base64: b64, filename: fname, fallback_message: msg + '\n(PDF tidak dapat dikirim di paket Fonnte ini; rincian dikirim sebagai teks)' }) });
-            toast(r.fallback ? 'Terkirim sebagai teks (paket Fonnte belum mendukung file PDF)' : 'Slip gaji terkirim ke WhatsApp');
-          } catch (e) { toast(e.message, true); }
-        });
-      };
+      box.querySelector('#em-x').onclick = () => box.remove();
+      box.querySelector('#em-save').onclick = (ev) => withLoading(ev.currentTarget, async () => {
+        const v = {}; box.querySelectorAll('input').forEach(i => v[i.dataset.k] = i.value);
+        try { await onSave(v); box.remove(); toast('Perubahan disimpan'); } catch (e) { toast(e.message, true); }
+      });
     }
+    function editEmployee(id) {
+      const e = empList.find(x => x.id === id); if (!e) return;
+      editModal('Edit karyawan', [{ key: 'name', label: 'Nama', value: e.name }, { key: 'whatsapp', label: 'WhatsApp', value: e.whatsapp || '' }],
+        async (v) => { await api('/api/admin/employees', { method: 'PATCH', body: JSON.stringify({ id, name: v.name, whatsapp: v.whatsapp }) }); await loadEmployees(); });
+    }
+    function editLog(id) {
+      const l = empLogs.find(x => x.id === id); if (!l) return;
+      editModal(`Edit jam kerja: ${l.employees ? l.employees.name : ''}`, [
+        { key: 'work_date', label: 'Tanggal kerja', type: 'date', value: l.work_date }, { key: 'work_hours', label: 'Jam kerja', type: 'number', step: '0.5', value: l.work_hours },
+        { key: 'overtime_hours', label: 'Overtime (jam)', type: 'number', step: '0.5', value: l.overtime_hours }, { key: 'bonus', label: 'Bonus (Rp)', type: 'number', value: l.bonus }, { key: 'note', label: 'Catatan', value: l.note || '' }],
+        async (v) => { await api('/api/admin/worklogs', { method: 'PATCH', body: JSON.stringify({ id, ...v }) }); await loadEmployees(); });
+    }
+    async function delLog(id) { if (!confirm('Hapus data ini?')) return; try { await api('/api/admin/worklogs?id=' + id, { method: 'DELETE' }); loadEmployees(); } catch (e) { toast(e.message, true); } }
     async function downloadSlip() {
       if (!empLogs.length) return toast('Tidak ada data untuk bulan/karyawan ini', true);
       const { jsPDF } = window.jspdf; const doc = new jsPDF();
@@ -939,7 +937,8 @@
         doc.line(20, y + 28, 60, y + 28); doc.line(140, y + 28, 180, y + 28);
         doc.setFontSize(8); doc.setTextColor(130); doc.text('Tarif: 7 jam kerja = Rp50.000 | 3 jam overtime = Rp15.000', 105, 285, { align: 'center' });
       }
-      showSlip(doc, month);
+      const who = $('emp-filter').value ? (empList.find(e => e.id === $('emp-filter').value) || {}).name : 'semua';
+      doc.save(`slip-gaji-${String(who || 'karyawan').replace(/\W+/g, '_')}-${month}.pdf`);
     }
 
     /* ================= LIVE MONITOR ================= */
@@ -1239,9 +1238,10 @@
       $('net-rev').textContent = rp(mr.revenue);
       $('net-exp').textContent = rp(mr.expense);
       $('net-profit').textContent = rp(mr.net_profit);
+      expCache = data.expenses || [];
       $('tbody-expenses').innerHTML = (data.expenses || []).map(e => `
         <tr><td>${esc(e.expense_date)}</td><td><strong>${esc(e.item_name)}</strong></td><td>${esc(e.unit)}</td><td class="num">${rp(e.price)}</td><td>${esc(e.note || '-')}</td>
-        <td><div class="actions" style="justify-content:flex-end;"><button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">Hapus</button></div></td></tr>`
+        <td><div class="actions" style="justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="editExpense('${e.id}')">Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">Hapus</button></div></td></tr>`
       ).join('') || '<tr><td colspan="6" class="empty">Belum ada pengeluaran</td></tr>';
     }
 
@@ -1252,6 +1252,13 @@
         await loadFinance();
         toast('Pengeluaran disimpan');
       } catch (e) { toast(e.message, true); }
+    }
+    let expCache = [];
+    function editExpense(id) {
+      const e = expCache.find(x => x.id === id); if (!e) return;
+      editModal('Edit pengeluaran', [{ key: 'item_name', label: 'Nama barang', value: e.item_name }, { key: 'unit', label: 'Satuan', value: e.unit }, { key: 'price', label: 'Harga (Rp)', type: 'number', value: e.price },
+        { key: 'expense_date', label: 'Tanggal', type: 'date', value: e.expense_date }, { key: 'note', label: 'Keterangan', value: e.note || '' }],
+        async (v) => { await api('/api/admin/finance', { method: 'PATCH', body: JSON.stringify({ id, ...v }) }); await loadFinance(); });
     }
     async function deleteExpense(id) {
       try { await api('/api/admin/finance?id=' + id, { method: 'DELETE' }); await loadFinance(); }

@@ -240,6 +240,12 @@
     .next-row{display:flex;justify-content:flex-end;margin-top:20px;}
     body #btn-finish-upload{width:auto;min-width:300px;max-width:none;}
   </style>
+<link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
 </head>
 <body class="no-wallpaper home-mode">
   <div id="wallpaper-bg"></div>
