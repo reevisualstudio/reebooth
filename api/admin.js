@@ -423,19 +423,11 @@ module.exports = async function handler(req, res) {
         const photoMin = clampInt(b.photo_minutes || theme.duration_minutes || BASE_DURATION_MINUTES, 1, 120);
         const extraMin = blocks * TIME_BLOCK_MINUTES;
         const price = people * Number(theme.price_per_person || 0) + blocks * addons.time_price;
-        const code = generateCode();
-        // Token dibuat otomatis agar pelanggan bisa langsung foto. Harga token 0 karena pembayaran dicatat di pesanan manual.
-        await sbFetch('tokens', { method: 'POST', body: {
-          code, label: name, tema: theme.name, people_count: people, extra_minutes: extraMin,
-          base_price: Number(theme.price_per_person || 0), extra_person_price: Number(theme.price_per_person || 0),
-          extra_time_price: addons.time_price, extra_print_price: addons.print_price, extra_prints: 0, price: 0,
-          max_uses: 1, duration_minutes: photoMin + extraMin, active: true,
-          created_by: `${user.username} (${user.role === 'owner' ? 'Owner' : 'Admin'})` } });
         const c = await sbFetch('manual_orders', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
           customer_name: name, customer_whatsapp: String(b.customer_whatsapp || '').trim(), tema: theme.name,
           people_count: people, photo_minutes: photoMin, extra_minutes: extraMin, price,
           payment_method: b.payment_method === 'qris' ? 'qris' : 'cash', paid: !!b.paid,
-          note: b.note ? String(b.note).trim() : null, token_code: code, created_by: user.username } });
+          note: b.note ? String(b.note).trim() : null, token_code: null, created_by: user.username } });
         return res.status(200).json({ ok: true, order: c[0] });
       }
     }
