@@ -390,8 +390,12 @@ module.exports = async function handler(req, res) {
       if (req.method === 'POST') {
         const name = String(b.name || '').trim();
         if (!name) return res.status(400).json({ ok: false, error: 'Nama karyawan wajib diisi' });
-        const c = await sbFetch('employees', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { name } });
+        const c = await sbFetch('employees', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { name, whatsapp: String(b.whatsapp || '').trim() || null } });
         return res.status(200).json({ ok: true, employee: c[0] });
+      }
+      if (req.method === 'PATCH') {
+        await sbFetch(`employees?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: { whatsapp: String(b.whatsapp || '').trim() || null } });
+        return res.status(200).json({ ok: true });
       }
       if (req.method === 'DELETE') {
         await sbFetch(`employees?id=eq.${encodeURIComponent(req.query.id || b.id)}`, { method: 'PATCH', body: { active: false } });
@@ -448,13 +452,19 @@ module.exports = async function handler(req, res) {
       let target = String(b.target || '').replace(/\D/g, '');
       if (target.startsWith('62')) target = '0' + target.slice(2);
       if (target.length < 9) return res.status(400).json({ ok: false, error: 'Nomor WhatsApp pelanggan tidak valid' });
-      const fd = new FormData();
-      fd.append('target', target); fd.append('message', String(b.message || '')); fd.append('countryCode', '62');
-      const r = await fetch('https://api.fonnte.com/send', { method: 'POST', headers: { Authorization: token }, body: fd });
-      const j = await r.json().catch(() => ({}));
-      if (!j.status) return res.status(502).json({ ok: false, error: 'Struk tidak terkirim (kuota Fonnte mungkin habis atau device terputus): ' + (j.reason || 'tidak ada respons') + '. Data pelanggan tetap tersimpan.' });
+      const send = async (withFile) => {
+        const fd = new FormData();
+        fd.append('target', target); fd.append('message', String(b.message || '')); fd.append('countryCode', '62');
+        if (withFile) { fd.append('file', new Blob([Buffer.from(String(b.file_base64), 'base64')], { type: 'application/pdf' }), String(b.filename || 'slip-gaji.pdf')); fd.append('filename', String(b.filename || 'slip-gaji.pdf')); }
+        const r = await fetch('https://api.fonnte.com/send', { method: 'POST', headers: { Authorization: token }, body: fd });
+        return r.json().catch(() => ({}));
+      };
+      let j = await send(!!b.file_base64), fallback = false;
+      // Paket gratis Fonnte kemungkinan tidak mendukung kirim file: kirim versi teks sebagai cadangan
+      if (!j.status && b.file_base64 && b.fallback_message) { b.message = b.fallback_message; j = await send(false); fallback = j.status; }
+      if (!j.status) return res.status(502).json({ ok: false, error: 'Pesan tidak terkirim (kuota Fonnte mungkin habis atau device terputus): ' + (j.reason || 'tidak ada respons') + '. Data tetap tersimpan.' });
       try { const key = `wa_sent_${wibMonth()}`; await setSetting(key, Number(await getSetting(key, '0')) + 1); } catch {}
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, fallback });
     }
 
     if (route === 'manual') {
