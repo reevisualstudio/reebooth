@@ -11,6 +11,15 @@ const {
   readBody,
 } = require('./_lib/supabase');
 
+const wibMonth = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+async function getSetting(key, def = '') {
+  const r = await sbFetch(`settings?key=eq.${encodeURIComponent(key)}&limit=1`);
+  return r && r[0] && r[0].value != null ? r[0].value : def;
+}
+async function setSetting(key, value) {
+  await sbFetch('settings?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { key, value: String(value), updated_at: new Date().toISOString() } });
+}
+
 function generateCode() {
   return 'RB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
 }
@@ -45,7 +54,7 @@ function calcGrowth(current, previous) {
 
 module.exports = async function handler(req, res) {
   const route = String((req.query && req.query.route) || '').replace(/^\/+/, '');
-  const ownerOnly = ['users', 'employees', 'worklogs'].includes(route) || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
+  const ownerOnly = ['users', 'employees', 'worklogs', 'quota'].includes(route) || (route === 'finance' && req.method !== 'GET') || (route === 'manual' && req.method === 'DELETE') || (route === 'monitor' && req.method !== 'GET');
   const user = requireAuth(req, res, ownerOnly ? 'owner' : null);
   if (!user) return;
 
@@ -417,6 +426,20 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    if (route === 'quota') {
+      // Kuota WhatsApp dihitung dari pesan yang terkirim lewat aplikasi ini; kuncinya per bulan, jadi otomatis penuh lagi tiap bulan baru.
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        await setSetting('wa_monthly_limit', clampInt(b.limit, 1, 1000000));
+      }
+      const limit = Number(await getSetting('wa_monthly_limit', '1000')) || 1000;
+      const month = wibMonth();
+      const sent = Number(await getSetting(`wa_sent_${month}`, '0')) || 0;
+      let storage = { used_bytes: 0, quota_bytes: 1073741824, file_count: 0 };
+      try { const u = await sbRpc('get_storage_usage'); if (u) storage = u; } catch {}
+      return res.status(200).json({ ok: true, month, wa: { limit, sent, left: Math.max(0, limit - sent) }, storage });
+    }
+
     if (route === 'sendwa') {
       if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
       const b = await readBody(req);
@@ -429,7 +452,8 @@ module.exports = async function handler(req, res) {
       fd.append('target', target); fd.append('message', String(b.message || '')); fd.append('countryCode', '62');
       const r = await fetch('https://api.fonnte.com/send', { method: 'POST', headers: { Authorization: token }, body: fd });
       const j = await r.json().catch(() => ({}));
-      if (!j.status) return res.status(502).json({ ok: false, error: 'WhatsApp gagal terkirim: ' + (j.reason || 'tidak ada respons dari Fonnte') });
+      if (!j.status) return res.status(502).json({ ok: false, error: 'Struk tidak terkirim (kuota Fonnte mungkin habis atau device terputus): ' + (j.reason || 'tidak ada respons') + '. Data pelanggan tetap tersimpan.' });
+      try { const key = `wa_sent_${wibMonth()}`; await setSetting(key, Number(await getSetting(key, '0')) + 1); } catch {}
       return res.status(200).json({ ok: true });
     }
 
