@@ -59,6 +59,37 @@ module.exports = async function handler(req, res) {
   if (!user) return;
 
   try {
+    // Profil pribadi: setiap akun hanya bisa membaca & mengubah miliknya sendiri
+    if (route === 'profile') {
+      const key = `profile_${user.id}`;
+      const rows = await sbFetch(`settings?key=eq.${encodeURIComponent(key)}&limit=1`);
+      let profile = {};
+      try { profile = JSON.parse((rows && rows[0] && rows[0].value) || '{}'); } catch {}
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        const ok = {
+          photo: (v) => v === '' || (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 150000),
+          whatsapp: (v) => /^[0-9+ -]{0,20}$/.test(v),
+          theme: (v) => v === 'light' || v === 'dark',
+          lang: (v) => v === 'id' || v === 'en',
+          accent: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
+          side: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
+          bg: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
+        };
+        for (const k of Object.keys(ok)) {
+          if (b[k] === undefined) continue;
+          if (typeof b[k] !== 'string' || !ok[k](b[k])) return res.status(400).json({ ok: false, error: `Isian ${k} tidak valid` });
+          profile[k] = b[k];
+        }
+        await sbFetch('settings?on_conflict=key', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+          body: { key, value: JSON.stringify(profile), updated_at: new Date().toISOString() },
+        });
+      }
+      return res.status(200).json({ ok: true, profile });
+    }
+
     if (route === 'monitor') {
       const wibDay = new Date(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00+07:00`);
       if (req.method === 'POST') {
