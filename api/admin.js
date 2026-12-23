@@ -75,6 +75,9 @@ module.exports = async function handler(req, res) {
           accent: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
           side: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
           bg: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
+          color: (v) => /^(#[0-9a-f]{6})?$/i.test(v),
+          bright: (v) => /^\d{1,3}$/.test(v),
+          temp: (v) => /^\d{1,3}$/.test(v),
         };
         for (const k of Object.keys(ok)) {
           if (b[k] === undefined) continue;
@@ -87,7 +90,23 @@ module.exports = async function handler(req, res) {
           body: { key, value: JSON.stringify(profile), updated_at: new Date().toISOString() },
         });
       }
-      return res.status(200).json({ ok: true, profile });
+      // Hari kerja bulan ini (WIB) dari data yang diisi Owner: cocokkan nama akun, lalu nomor WhatsApp
+      let work = null;
+      try {
+        const digits = (v) => String(v || '').replace(/\D/g, '').replace(/^62/, '0');
+        const list = (await sbFetch('employees?active=eq.true')) || [];
+        const emp = list.find((e) => String(e.name).trim().toLowerCase() === user.username.toLowerCase())
+          || (digits(profile.whatsapp).length >= 9 && list.find((e) => digits(e.whatsapp) === digits(profile.whatsapp)));
+        if (emp) {
+          const month = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+          const [y, mo] = month.split('-').map(Number);
+          const next = mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`;
+          const logs = await sbFetch(`work_logs?select=work_date,work_hours,overtime_hours&employee_id=eq.${encodeURIComponent(emp.id)}&work_date=gte.${month}-01&work_date=lt.${next}`);
+          const days = new Set((logs || []).filter((l) => Number(l.work_hours) > 0 || Number(l.overtime_hours) > 0).map((l) => l.work_date)).size;
+          work = { name: emp.name, whatsapp: emp.whatsapp || '', days };
+        }
+      } catch (e) { console.error('profile work days:', e.message); }
+      return res.status(200).json({ ok: true, profile, work });
     }
 
     if (route === 'monitor') {
