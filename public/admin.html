@@ -431,6 +431,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
           </div>
         </div>
         <div class="grid-4" id="rev-cards" style="margin-bottom:16px;"></div>
+        <div class="card"><div class="card-head"><h3>Peminat tema</h3><span class="small muted" id="pop-period"></span></div><div id="theme-pop"></div></div>
         <div class="card" style="padding:8px 8px;">
           <div class="table-wrap">
             <table>
@@ -463,6 +464,10 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
 
       <section class="panel" id="tab-datamanual">
         <div class="panel-header"><h2>Data Manual</h2><button class="btn btn-ghost" onclick="withLoading(this, loadManual)">Muat ulang</button></div>
+        <div class="card"><div class="row" style="gap:8px;"><div class="field" style="max-width:220px;"><label for="mn-date">Tanggal</label><input type="date" id="mn-date" onchange="loadManual()" /></div>
+          <button class="btn btn-ghost" onclick="$('mn-date').value=wibDay();loadManual()">Hari ini</button>
+          <button class="btn btn-ghost" onclick="$('mn-date').value='';loadManual()">Semua data</button></div></div>
+        <div class="card" id="mn-total"><div class="stat-label" id="mn-label"></div><div class="stat-val" id="mn-sum">Rp 0</div><div class="small muted" id="mn-note"></div></div>
         <div class="card" style="padding:8px;"><div class="table-wrap"><table>
           <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th>Diinput oleh</th><th></th></tr></thead>
           <tbody id="tbody-manual"></tbody></table></div></div>
@@ -836,8 +841,20 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
 
     /* ================= MANUAL INPUT ================= */
     let themeCache = [];
+    const wibDay = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    let mnReady = false;
     async function loadManual() {
-      const [t, m] = await Promise.all([api('/api/admin/themes'), api('/api/admin/manual')]);
+      if (!mnReady) { $('mn-date').value = wibDay(); mnReady = true; }
+      const day = $('mn-date').value;
+      const [t, m] = await Promise.all([api('/api/admin/themes'), api('/api/admin/manual' + (day ? '?date=' + day : ''))]);
+      if (day !== $('mn-date').value) return;
+      // Total hanya untuk satu hari; Operator hanya hari ini (sama seperti menu Pendapatan)
+      $('mn-total').style.display = day && (currentUser.role === 'owner' || day === wibDay()) ? '' : 'none';
+      const paid = (m.orders || []).filter(o => o.paid), due = (m.orders || []).filter(o => !o.paid);
+      const sum = list => list.reduce((a, o) => a + Number(o.price || 0), 0);
+      $('mn-label').textContent = 'Total pendapatan ' + (day ? new Date(day + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'long' }) : '');
+      $('mn-sum').textContent = rp(sum(paid));
+      $('mn-note').textContent = `${paid.length} transaksi lunas` + (due.length ? ` · belum lunas ${rp(sum(due))} (tidak dihitung)` : '');
       addons = t.addons || addons;
       themeCache = (t.themes || []).filter(x => x.active !== false);
       if ($('mo-tema')) { $('mo-tema').innerHTML = themeCache.map(x => `<option>${esc(x.name)}</option>`).join(''); moTheme(); }
@@ -848,7 +865,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
         <td><button class="btn btn-ghost" onclick='showReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Struk</button>
         <button class="btn btn-ghost" onclick='editOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Edit</button>
         <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button>
-        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Belum ada antrean manual</td></tr>';
+        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Tidak ada data manual</td></tr>';
     }
     const themeOpts = () => themeCache.map(x => `<option>${esc(x.name)}</option>`).join('');
     function addMoSession() {
@@ -1404,6 +1421,20 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
     }
 
     /* ================= KEUANGAN ================= */
+    function showPopularity(p) {
+      if (!p) { $('theme-pop').innerHTML = '<div class="empty">Perbarui file api/admin.js untuk melihat data ini</div>'; return; }
+      const sets = [p.day && ['Hari', p.day], p.month && ['Bulan', p.month]].filter(Boolean)
+        .map(([label, map]) => ({ label, map, total: Object.values(map).reduce((a, n) => a + n, 0) }));
+      const main = sets[sets.length - 1];
+      const names = [...new Set(sets.flatMap(s => Object.keys(s.map)))].sort((a, b) => (main.map[b] || 0) - (main.map[a] || 0));
+      $('pop-period').textContent = [p.day && 'Hari ' + p.day_key, p.month && 'Bulan ' + p.month_key].filter(Boolean).join(', ');
+      $('theme-pop').innerHTML = names.map(n => `<div style="margin-bottom:14px;"><strong>${esc(n)}</strong>` + sets.map(s => {
+        const c = s.map[n] || 0, pct = s.total ? Math.round(c / s.total * 100) : 0;
+        return `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;" class="small"><span>${s.label}: ${c} sesi</span><b>${pct}%</b></div>
+          <div class="progress-track" style="margin:4px 0 0;"><div class="progress-fill" style="width:${pct}%;background:${s.label === 'Hari' ? '#9ad929' : '#2c6a3c'};"></div></div>`;
+      }).join('') + '</div>').join('') || '<div class="empty">Belum ada sesi pada periode ini</div>';
+    }
+
     async function loadFinance() {
       const wibToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
       if (!$('rev-date').value && !$('rev-month').value) $('rev-date').value = wibToday;
@@ -1421,6 +1452,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
           <div class="stat-val">${rp(c.val)}</div>
           <div class="small ${c.g >= 0 ? 'up' : 'down'}">${c.g >= 0 ? '+' : '-'}${Math.abs(c.g)}% dari periode lalu</div>
         </div>`).join('');
+      showPopularity(data.popularity);
       $('tbody-revenue').innerHTML = (data.sessions || []).map(x => `
         <tr><td>${new Date(x.started_at).toLocaleString('id-ID')}</td><td>${esc(x.customer_name || x.token_label || '-')}</td><td>${esc(x.tema || '-')}</td><td><code>${esc(x.token_code || '-')}</code></td><td class="num"><strong>${rp(x.price)}</strong></td></tr>`
       ).join('') || '<tr><td colspan="5" class="empty">Belum ada pendapatan</td></tr>';
