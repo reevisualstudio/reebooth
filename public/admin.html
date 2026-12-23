@@ -1120,7 +1120,20 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
         { key: 'overtime_hours', label: 'Overtime (jam)', type: 'number', step: '0.5', value: l.overtime_hours }, { key: 'bonus', label: 'Bonus (Rp)', type: 'number', value: l.bonus }, { key: 'note', label: 'Catatan', value: l.note || '' }],
         async (v) => { await api('/api/admin/worklogs', { method: 'PATCH', body: JSON.stringify({ id, ...v }) }); await loadEmployees(); });
     }
-    async function delLog(id) { if (!confirm('Hapus data ini?')) return; try { await api('/api/admin/worklogs?id=' + id, { method: 'DELETE' }); loadEmployees(); } catch (e) { toast(e.message, true); } }
+    let delLogBusy = false;
+    async function delLog(id) {
+      if (delLogBusy) return;
+      delLogBusy = true;
+      try {
+        if (!(await askConfirm('Data masuk kerja ini akan dihapus permanen.'))) return;
+        popup('load', 'Menghapus...', 'Mohon tunggu sebentar');
+        await api('/api/admin/worklogs?id=' + id, { method: 'DELETE' });
+        await loadEmployees();
+        popup();
+        toast('Data masuk kerja dihapus');
+      } catch (e) { popup(); toast(e.message, true); }
+      finally { delLogBusy = false; }
+    }
     async function downloadSlip() {
       if (!empLogs.length) return toast('Tidak ada data untuk bulan/karyawan ini', true);
       const { jsPDF } = window.jspdf; const doc = new jsPDF();
