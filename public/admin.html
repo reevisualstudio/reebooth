@@ -239,6 +239,18 @@ tbody tr:hover{background:var(--soft)}
  .btn-sm{height:38px}
 }
 </style>
+<style>
+#login-screen{justify-content:flex-end;padding:24px 8vw;min-height:100dvh;background:#0f2a1c linear-gradient(135deg,#0b1f15,#235333) center/cover no-repeat}
+#login-screen .login-card{max-width:400px;padding:36px 32px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.35);color:#fff;transform:none}
+#login-screen .logo-login{filter:brightness(0) invert(1);margin-bottom:20px}
+.login-title{text-align:center;font-size:26px;margin:0 0 6px}
+.login-sub{text-align:center;font-size:14px;line-height:1.5;margin:0 0 22px;color:rgba(255,255,255,.85)}
+#login-screen .field label{color:#fff}
+#login-screen input{background:rgba(255,255,255,.95);color:#12301f;border-color:transparent;height:44px;font-size:16px}
+#login-screen .btn{height:46px;background:#9ad929;color:#10240f}
+#login-screen #login-err{color:#ffd2d2!important;text-align:center}
+@media(max-width:760px){#login-screen{justify-content:center;padding:20px}}
+</style>
 </head>
 <body>
 
@@ -246,6 +258,8 @@ tbody tr:hover{background:var(--soft)}
   <div id="login-screen">
     <div class="login-card">
       <img class="logo-login" src="/logo.png" alt="ReeStudio" />
+      <h1 class="login-title">LOGIN</h1>
+      <p class="login-sub">Selamat datang, silahkan masukkan username dan password Anda</p>
       <form id="login-form" onsubmit="handleLogin(event)">
         <div class="field">
           <label for="login-user">Username</label>
@@ -450,6 +464,20 @@ tbody tr:hover{background:var(--soft)}
               <div class="field"><label>Pilih gambar (JPG, PNG, atau WebP)</label><input id="set-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewWallpaperFile()" /></div>
               <p class="small muted" style="margin-bottom:12px;">Gambar otomatis diperkecil ke lebar maks 1920 px. Disarankan landscape 16:9.</p>
               <button class="btn" id="btn-wp-upload" onclick="uploadWallpaper()">Upload wallpaper</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Background layar login admin</h3><span class="small muted">Khusus owner</span></div>
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <div class="wallpaper-preview" id="lg-preview">Belum ada background</div>
+              <button class="btn btn-danger btn-sm" id="btn-lg-remove" onclick="removeLoginBg()" style="display:none;">Hapus background</button>
+            </div>
+            <div>
+              <div class="field"><label>Pilih gambar (JPG, PNG, atau WebP)</label><input id="set-login-file" type="file" accept="image/jpeg,image/png,image/webp" /></div>
+              <p class="small muted" style="margin-bottom:12px;">Disarankan landscape 16:9. Panel login ada di sisi kanan.</p>
+              <button class="btn" id="btn-lg-upload" onclick="uploadLoginBg()">Simpan background</button>
             </div>
           </div>
         </div>
@@ -1403,6 +1431,7 @@ tbody tr:hover{background:var(--soft)}
       const data = await api('/api/admin/settings');
       $('set-drive-url').value = data.settings.drive_root_folder_url || '';
       showWallpaper(data.settings.wallpaper_url || '');
+      showLoginBg(data.settings.admin_login_bg_url || '');
       $('lbl-keepalive').textContent = data.settings.last_keepalive ? new Date(data.settings.last_keepalive).toLocaleString('id-ID') : '-';
     }
 
@@ -1521,20 +1550,38 @@ tbody tr:hover{background:var(--soft)}
       } catch { showLogin(); }
     })();
   </script>
+<script>
+function showLoginBg(url){
+  const css=url?'url("'+url+'")':'';
+  document.getElementById('login-screen').style.backgroundImage=css;
+  const p=document.getElementById('lg-preview');
+  p.style.backgroundImage=css; p.textContent=url?'':'Belum ada background';
+  document.getElementById('btn-lg-remove').style.display=url?'inline-flex':'none';
+  try{localStorage.setItem('rb_login_bg',url);}catch(e){}
+}
+try{const c=localStorage.getItem('rb_login_bg');if(c)showLoginBg(c);}catch(e){}
+fetch('/api/public/config',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.ok)showLoginBg(d.admin_login_bg_url||'');}).catch(()=>{});
+async function uploadLoginBg(){
+  const file=$('set-login-file').files[0], btn=$('btn-lg-upload');
+  if(!file)return toast('Pilih gambar dulu',true);
+  btn.disabled=true;btn.textContent='Menyimpan...';
+  try{
+    const image_data=await compressWallpaper(file);
+    const res=await api('/api/admin/settings',{method:'POST',body:JSON.stringify({action:'upload_login_bg',image_data})});
+    $('set-login-file').value='';showLoginBg(res.admin_login_bg_url);toast('Background login disimpan');
+  }catch(e){toast('Gagal menyimpan: '+e.message,true);}
+  finally{btn.disabled=false;btn.textContent='Simpan background';}
+}
+async function removeLoginBg(){
+  if(!(await askConfirm('Hapus background layar login?')))return;
+  try{await api('/api/admin/settings',{method:'POST',body:JSON.stringify({action:'remove_login_bg'})});showLoginBg('');toast('Background dihapus');}
+  catch(e){toast(e.message,true);}
+}
+</script>
 <script id="tema-hijau">
-(()=>{const I={monitor:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-newtoken:'<path d="M3 8V6h18v2a4 4 0 000 8v2H3v-2a4 4 0 000-8zM12 9v6M9 12h6"/>',
-manual:'<path d="M4 20h4L20 8l-4-4L4 16zM13 7l4 4"/>',
-datamanual:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
-finance:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
-expenses:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6"/>',
-employees:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M18 15c3 1 4 3 4 6"/>',
-storage:'<path d="M3 6h6l2 3h10v11H3z"/>',
-appsettings:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
-const G={monitor:'Studio',manual:'Keuangan',employees:'Kelola'};
-document.querySelectorAll('.nav-btn').forEach(b=>{const k=((b.getAttribute('onclick')||'').match(/switchTab\('(\w+)'/)||[])[1];if(!I[k])return;
-b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[k]+'</svg>');
-if(G[k])b.insertAdjacentHTML('beforebegin','<div class="nav-group">'+G[k]+'</div>');});})();
+(()=>{const G={monitor:'Studio',manual:'Keuangan',employees:'Kelola'};
+document.querySelectorAll('.nav-btn').forEach(b=>{const m=/switchTab\('(\w+)'/.exec(b.getAttribute('onclick')||'');
+if(m&&G[m[1]])b.insertAdjacentHTML('beforebegin','<div class="nav-group">'+G[m[1]]+'</div>');});})();
 </script>
 </body>
 </html>
