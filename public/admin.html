@@ -179,11 +179,66 @@
     .rc-total{font-size:17px;} .rc-foot{text-align:center;font-size:11px;color:#6b5a1e;}
   </style>
 <link rel="manifest" href="/admin.webmanifest" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#163520" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
+<style>
+/* ===== TEMA HIJAU (hapus blok ini & script "tema-hijau" untuk kembali ke tema lama) ===== */
+:root{--bg:#f3f6f3;--panel:#fff;--line:#e4ebe5;--soft:#eef4ee;--ink:#12301f;--muted:#66766b;--a1:#1d4a2c;--a2:#2c6a3c;--lime:#9ad929;--side:#163520}
+body,[data-theme="light"] body{background:var(--bg)}
+.sidebar,[data-theme="dark"] .sidebar{background:var(--side);border:0;border-radius:18px;margin:12px 0 12px 12px;height:calc(100vh - 24px);top:12px;overflow-y:auto;scrollbar-width:none}
+.sidebar .logo-side{filter:brightness(0) invert(1)}
+.nav-group{font-size:12px;color:#8fab95;padding:12px 12px 4px}
+.nav-group:has(+ [style*="none"]){display:none}
+.nav-btn{border:0;border-radius:10px;color:#d5e4d8;padding:10px 12px;flex:none}
+.nav-btn:hover{background:rgba(255,255,255,.09);color:#fff;transform:none}
+.nav-btn.active{background:var(--lime);color:#10240f}
+.nav-btn svg{width:18px;height:18px;margin-right:10px;vertical-align:-4px;flex:none}
+.sidebar-footer{border-top-color:rgba(255,255,255,.14)}
+.sidebar-footer .muted,.sidebar-footer #lbl-user{color:#d5e4d8!important}
+.sidebar-footer .btn-ghost,[data-theme="dark"] .sidebar-footer .btn-ghost{background:rgba(255,255,255,.08);border:0;color:#fff}
+.card,.login-card{border-radius:16px;box-shadow:0 4px 18px rgba(18,48,31,.07)}
+.card:hover{box-shadow:0 4px 18px rgba(18,48,31,.07)}
+.btn{border-radius:10px;box-shadow:none}
+.btn:hover{box-shadow:0 6px 14px rgba(18,48,31,.22)}
+.btn-ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn-danger{background:var(--panel);color:var(--bad);border:1px solid #f1c5c1}
+.btn-del{background:#dc3f46;color:#fff}
+input,select,textarea{border-radius:10px}
+input:focus,select:focus{border-color:var(--a2);box-shadow:0 0 0 3px rgba(154,217,41,.35)}
+.panel>.panel-header:first-child,.sub>.panel-header:first-child{background:linear-gradient(120deg,#163520,#235333);color:#fff;border-radius:18px;padding:20px 22px}
+.panel-header:first-child .muted,.panel-header:first-child label{color:#c4d8c9!important}
+.panel-header:first-child .btn{background:var(--lime);color:#10240f;border:0}
+.panel-header:first-child .btn-ghost{background:rgba(255,255,255,.14);color:#fff}
+.panel-header:first-child .btn-danger{background:#fff;color:#c0343b}
+th{background:var(--soft)}
+tbody tr:hover{background:var(--soft)}
+.wordmark{background:none;color:var(--ink)}
+.tok-code{background:var(--soft);color:var(--a1)}
+.stat-val{font-size:26px;font-weight:700}
+.card:has(>.stat-label){position:relative;padding-right:64px}
+.card:has(>.stat-label)::after{content:"Rp";position:absolute;right:16px;top:16px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:#10240f;font-weight:700;font-size:13px}
+[data-theme="dark"]{--bg:#0d1510;--panel:#15211a;--line:#27382d;--soft:#1c2c22;--ink:#e6f0e8;--muted:#93a899}
+[data-theme="dark"] body{background:var(--bg)}
+[data-theme="dark"] .nav-btn.active{color:#10240f}
+@media(max-width:900px){
+ .sidebar,[data-theme="dark"] .sidebar{position:sticky;top:0;z-index:20;margin:0;height:auto;border-radius:0 0 18px 18px;flex-wrap:nowrap;align-items:center;overflow-x:auto;padding:10px}
+ #admin-shell{align-content:start;grid-template-columns:minmax(0,1fr)}
+ .sidebar .logo-side,.nav-group{display:none}
+ .nav-btn{width:auto;white-space:nowrap}
+ .sidebar-footer{width:auto;flex:none;display:flex;gap:8px;align-items:center;margin:0;padding:0;border:0}
+ .sidebar-footer .small{display:none}
+ .sidebar-footer .btn{width:auto!important;margin:0!important;white-space:nowrap}
+}
+@media(max-width:600px){
+ .main-area{padding:14px 12px 32px}
+ .grid-4,.grid-3,.grid-2{grid-template-columns:minmax(0,1fr)}
+ input,select,textarea{font-size:16px;height:44px}
+ .btn-sm{height:38px}
+}
+</style>
 </head>
 <body>
 
@@ -1466,5 +1521,20 @@
       } catch { showLogin(); }
     })();
   </script>
+<script id="tema-hijau">
+(()=>{const I={monitor:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+newtoken:'<path d="M3 8V6h18v2a4 4 0 000 8v2H3v-2a4 4 0 000-8zM12 9v6M9 12h6"/>',
+manual:'<path d="M4 20h4L20 8l-4-4L4 16zM13 7l4 4"/>',
+datamanual:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
+finance:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+expenses:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6"/>',
+employees:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M18 15c3 1 4 3 4 6"/>',
+storage:'<path d="M3 6h6l2 3h10v11H3z"/>',
+appsettings:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
+const G={monitor:'Studio',manual:'Keuangan',employees:'Kelola'};
+document.querySelectorAll('.nav-btn').forEach(b=>{const k=((b.getAttribute('onclick')||'').match(/switchTab\('(\w+)'/)||[])[1];if(!I[k])return;
+b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[k]+'</svg>');
+if(G[k])b.insertAdjacentHTML('beforebegin','<div class="nav-group">'+G[k]+'</div>');});})();
+</script>
 </body>
 </html>
