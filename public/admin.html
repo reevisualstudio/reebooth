@@ -1425,14 +1425,24 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
       if (!p) { $('theme-pop').innerHTML = '<div class="empty">Perbarui file api/admin.js untuk melihat data ini</div>'; return; }
       const sets = [p.day && ['Hari', p.day], p.month && ['Bulan', p.month]].filter(Boolean)
         .map(([label, map]) => ({ label, map, total: Object.values(map).reduce((a, n) => a + n, 0) }));
-      const main = sets[sets.length - 1];
-      const names = [...new Set(sets.flatMap(s => Object.keys(s.map)))].sort((a, b) => (main.map[b] || 0) - (main.map[a] || 0));
+      const COLORS = ['#5b6ee1', '#f472c6', '#fbbf6b', '#34c7a0', '#4aa8d8', '#9ad929', '#a78bfa', '#f87171'];
+      // Warna tiap tema sama di diagram harian dan bulanan
+      const names = [...new Set(sets.flatMap(s => Object.keys(s.map)))].sort();
+      const color = n => COLORS[names.indexOf(n) % COLORS.length];
       $('pop-period').textContent = [p.day && 'Hari ' + p.day_key, p.month && 'Bulan ' + p.month_key].filter(Boolean).join(', ');
-      $('theme-pop').innerHTML = names.map(n => `<div style="margin-bottom:14px;"><strong>${esc(n)}</strong>` + sets.map(s => {
-        const c = s.map[n] || 0, pct = s.total ? Math.round(c / s.total * 100) : 0;
-        return `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;" class="small"><span>${s.label}: ${c} sesi</span><b>${pct}%</b></div>
-          <div class="progress-track" style="margin:4px 0 0;"><div class="progress-fill" style="width:${pct}%;background:${s.label === 'Hari' ? '#9ad929' : '#2c6a3c'};"></div></div>`;
-      }).join('') + '</div>').join('') || '<div class="empty">Belum ada sesi pada periode ini</div>';
+      $('theme-pop').innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:20px 40px;">' + sets.map(s => {
+        const rows = Object.entries(s.map).sort((a, b) => b[1] - a[1]);
+        let at = 0;
+        const stops = rows.map(([n, c]) => `${color(n)} ${at / s.total * 100}% ${(at += c) / s.total * 100}%`).join(',');
+        const legend = rows.map(([n, c]) => `<div style="display:flex;align-items:center;gap:10px;margin:7px 0;">
+          <i style="width:11px;height:11px;border-radius:50%;flex:none;background:${color(n)}"></i>
+          <span style="flex:1;overflow-wrap:anywhere;">${esc(n)} <span class="small muted">${c} sesi</span></span><b>${Math.round(c / s.total * 100)}%</b></div>`).join('');
+        return `<div style="flex:1 1 280px;max-width:420px;"><div class="small muted" style="margin-bottom:8px;">${s.label} (${s.total} sesi)</div>
+          <div style="display:flex;align-items:center;gap:20px;">
+            <div aria-hidden="true" style="width:112px;height:112px;flex:none;border-radius:50%;background:${s.total ? `conic-gradient(${stops})` : 'var(--soft)'};-webkit-mask:radial-gradient(circle,transparent 33px,#000 34px);mask:radial-gradient(circle,transparent 33px,#000 34px);"></div>
+            <div style="flex:1;min-width:0;">${legend || '<span class="muted small">Belum ada sesi</span>'}</div>
+          </div></div>`;
+      }).join('') + '</div>';
     }
 
     async function loadFinance() {
