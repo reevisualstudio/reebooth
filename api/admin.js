@@ -336,6 +336,23 @@ module.exports = async function handler(req, res) {
           const result = await callGas({ action: 'testFolder', folderId });
           return res.status(200).json({ ok: true, folderName: result.folderName, folderUrl: result.folderUrl });
         }
+        if (b.action === 'upload_login_bg' || b.action === 'remove_login_bg') {
+          let url = '';
+          if (b.action === 'upload_login_bg') {
+            const m = String(b.image_data || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+            if (!m) return res.status(400).json({ ok: false, error: 'Format gambar tidak valid' });
+            const buf = Buffer.from(m[2], 'base64');
+            if (buf.length > 3.5 * 1024 * 1024) return res.status(413).json({ ok: false, error: 'Ukuran gambar terlalu besar (maks 3,5 MB)' });
+            const ext = m[1].split('/')[1].replace('jpeg', 'jpg');
+            url = (await sbStorageUpload('frames', `wallpapers/login_${Date.now()}.${ext}`, buf, m[1])).public_url;
+          }
+          await sbFetch('settings?on_conflict=key', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: { key: 'admin_login_bg_url', value: url, updated_at: new Date().toISOString() },
+          });
+          return res.status(200).json({ ok: true, admin_login_bg_url: url });
+        }
         if (b.action === 'remove_wallpaper') {
           await sbFetch('settings?on_conflict=key', {
             method: 'POST',

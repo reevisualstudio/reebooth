@@ -17,6 +17,7 @@ module.exports = async function handler(req, res) {
         ok: true,
         studio_name: settings.studio_name || 'REEBOOTH',
         wallpaper_url: settings.wallpaper_url || '',
+        admin_login_bg_url: settings.admin_login_bg_url || '',
         countdown_seconds: Number(settings.countdown_seconds || 3),
         frames: frames || [],
         print_price: Number(settings.addon_print_price || 10000),
