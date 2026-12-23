@@ -346,7 +346,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
       <button class="nav-btn" id="nav-set" onclick="switchTab('appsettings', this)">Pengaturan</button>
       <div class="sidebar-footer">
         <button class="btn btn-ghost" id="btn-dark" onclick="toggleDark()" style="width:100%;margin-bottom:8px;">🌙 Mode gelap</button>
-        <div class="small muted" style="margin-bottom:8px;"><strong id="lbl-user" style="color:var(--ink);">-</strong> · <span id="lbl-role">-</span></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><button type="button" id="btn-profile" onclick="openProfile()" title="Pengaturan profil" aria-label="Pengaturan profil">👤</button><div class="small muted"><strong id="lbl-user" style="color:var(--ink);">-</strong> · <span id="lbl-role">-</span></div></div>
         <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="handleLogout()">Keluar</button>
       </div>
     </aside>
@@ -1748,6 +1748,88 @@ side.addEventListener('click',e=>{const b=e.target.closest('.nav-btn');if(!b)ret
 const label=()=>document.querySelectorAll('.table-wrap table').forEach(t=>{const th=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());
 t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>{if(c.colSpan===1&&th[i])c.dataset.label=th[i];}));});
 new MutationObserver(label).observe(main,{childList:true,subtree:true});label();})();
+</script>
+<style>
+#btn-profile{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid #9ad929;background:#fff center/cover;cursor:pointer;font-size:18px}
+#prof .modal-box{max-height:90dvh;overflow-y:auto;background:var(--panel)}
+#prof .rgb{display:flex;gap:6px;align-items:center}
+#prof .rgb input{min-width:0;padding:0 6px}
+#prof input[type=color]{width:52px;flex:none;padding:2px}
+</style>
+<script>
+const EN=Object.fromEntries(`Buat token=Create token|Manual input=Manual entry|Data Manual=Manual records|Pendapatan=Revenue|Pengeluaran=Expenses|Karyawan=Employees|Drive Pelanggan=Customer Drive|Pengaturan=Settings|Mode gelap=Dark mode|Mode terang=Light mode|Keluar=Log out|Muat ulang=Reload|Bersihkan layar=Clear screen|Pelanggan=Customer|Tema & frame=Theme & frame|Durasi foto=Photo duration|Sisa waktu=Time left|Tambah cetak=Extra prints|Buat token baru=New token|Nama pelanggan=Customer name|Tema=Theme|Jumlah orang=People|Tambah waktu (x 5 mnt)=Extra time (x 5 min)|Kode token=Token code|Rincian=Details|Harga=Price|Diinput oleh=Entered by|Hari=Day|Bulan=Month|Refresh=Refresh|Unduh PDF=Download PDF|Peminat tema=Theme popularity|Tanggal=Date|Nama=Name|Jumlah pelanggan=Number of customers|Tambahan waktu (per 5 menit)=Extra time (per 5 min)|Pembayaran=Payment|Sesi tambahan (jika pelanggan 2 sesi atau lebih)=Extra sessions (2 or more)|+ Tambah sesi=+ Add session|Catatan=Notes|Buat antrean & struk=Create order & receipt|Hari ini=Today|Semua data=All data|Waktu=Time|Bayar=Paid|Tambah karyawan=Add employee|Catat kerja=Log work|Tanggal kerja=Work date|Jam kerja=Work hours|Simpan=Save|Unduh slip gaji PDF=Download payslip PDF|Gaji=Salary|Lembur=Overtime pay|Umum=General|Tema & harga=Themes & prices|Pengguna=Users|Tampilan=Appearance|Cerah=Light|Gelap=Dark|Kuota per bulan=Monthly quota|Simpan kuota=Save quota|Ping sekarang=Ping now|Harga per orang=Price per person|Tema baru=New theme|Nama tema=Theme name|Tambah tema=Add theme|Harga tambahan=Add-on prices|Tambah=Add|Peran=Role|Catat pengeluaran=Record expense|Nama barang=Item name|Satuan=Unit|Keterangan=Description|Barang=Item|Batal=Cancel|Tutup=Close|Struk=Receipt|Hapus=Delete|Tandai lunas=Mark as paid|Batal lunas=Mark unpaid|Selesai=Paid|Belum=Unpaid`.split('|').map(x=>x.split('=')));
+let prof={},lang='id';
+function tr(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n=root.nodeType===3?root:w.nextNode();
+  for(;n;n=w.nextNode()){
+    const p=n.parentElement;if(!p||/SCRIPT|STYLE/.test(p.tagName)||(p.tagName==='TD'&&!p.classList.contains('empty')))continue;
+    if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.value=p.textContent;
+    if(lang==='en'){const m=n.nodeValue.match(/^([^A-Za-z+]*)(.*?)(\s*)$/s);if(m&&Object.hasOwn(EN,m[2])){n.idText=n.nodeValue;n.nodeValue=m[1]+EN[m[2]]+m[3];}}
+    else if(n.idText){n.nodeValue=n.idText;n.idText=null;}
+  }
+}
+new MutationObserver(l=>{if(lang==='en')l.forEach(m=>m.addedNodes.forEach(tr));}).observe(document.body,{childList:true,subtree:true});
+const onColor=h=>{const v=parseInt(h.slice(1),16);return((v>>16)*299+(v>>8&255)*587+(v&255)*114)/1000>140?'#111':'#fff';};
+function applyProfile(p){
+  prof=p;
+  const theme=p.theme||'light';document.documentElement.dataset.theme=theme;localStorage.setItem('rb_theme',theme);darkLabel();markTheme();
+  lang=p.lang||'id';document.documentElement.lang=lang;tr(document.body);
+  let st=document.getElementById('user-colors');if(!st){st=document.createElement('style');st.id='user-colors';document.head.appendChild(st);}
+  let c='';
+  if(p.accent)c+=`.nav-btn.active,.btn:not(.btn-ghost):not(.btn-danger):not(.btn-del),.card:has(>.stat-label)::after,.m-head span,#pop.ok .ic{background:${p.accent}!important;color:${onColor(p.accent)}!important}#btn-profile{border-color:${p.accent}}`;
+  if(p.side){const f=onColor(p.side);c+=`.sidebar,#admin-shell .sidebar,.panel>.panel-header:first-child,.sub>.panel-header:first-child{background:${p.side}!important;color:${f}!important}.sidebar .nav-btn:not(.active),.sidebar .nav-group,.sidebar-footer .btn,.sidebar-footer .muted,#lbl-user,.panel-header:first-child .muted,.panel-header:first-child label{color:${f}!important}.sidebar .logo-side{filter:brightness(0)${f==='#fff'?' invert(1)':''}!important}`;}
+  if(p.bg)c+=`html body{background:${p.bg}!important}.m-head,.m-head b{color:${onColor(p.bg)}!important}`;
+  st.textContent=c;
+  for(const e of [document.getElementById('btn-profile'),document.querySelector('.m-head span')]){
+    if(!e)continue;e.style.backgroundImage=p.photo?`url("${p.photo}")`:'';e.style.backgroundSize='cover';
+    e.textContent=p.photo?'':e.id?'👤':(currentUser?currentUser.username.charAt(0):'');
+  }
+}
+const saveProfile=data=>api('/api/admin/profile',{method:'POST',body:JSON.stringify(data)});
+const baseShowAdmin=showAdmin,baseShowLogin=showLogin,baseSetTheme=setTheme,baseToggle=toggleDark;
+window.showAdmin=function(){baseShowAdmin();const id=currentUser.id;applyProfile({});api('/api/admin/profile').then(r=>{if(currentUser&&currentUser.id===id)applyProfile(r.profile);}).catch(e=>toast(e.message,true));};
+window.showLogin=function(){document.getElementById('prof')?.remove();applyProfile({});baseShowLogin();};
+function keepTheme(){const theme=document.documentElement.dataset.theme;prof.theme=theme;saveProfile({theme}).catch(e=>toast(e.message,true));}
+window.setTheme=function(t){baseSetTheme(t);keepTheme();};
+window.toggleDark=function(){baseToggle();keepTheme();};
+const COLORS=[['accent','Warna tombol & menu aktif','#9ad929'],['side','Warna menu samping & banner','#163520'],['bg','Warna latar halaman utama','#f3f6f3']];
+function openProfile(){
+  document.getElementById('prof')?.remove();
+  const box=document.createElement('div');box.id='prof';box.className='modal-backdrop open';
+  const opt=(v,t,c)=>`<option value="${v}"${v===c?' selected':''}>${t}</option>`;
+  box.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true"><h3>Profil saya</h3>
+  <div class="field"><label>Foto profil</label><input type="file" id="pf-photo" accept="image/jpeg,image/png,image/webp"></div>
+  <div class="field"><label>Nomor WhatsApp</label><input type="tel" id="pf-wa" placeholder="08xxxxxxxxxx"></div>
+  <div class="field"><label>Mode tampilan</label><select id="pf-theme">${opt('light','Terang',prof.theme)}${opt('dark','Gelap',prof.theme)}</select></div>
+  <div class="field"><label>Bahasa</label><select id="pf-lang">${opt('id','Indonesia',lang)}${opt('en','English',lang)}</select></div>
+  ${COLORS.map(([k,t])=>`<div class="field" data-c="${k}"><label>${t} (R, G, B)</label><div class="rgb"><input type="color" aria-label="${t}">${'RGB'.split('').map(x=>`<input type="number" min="0" max="255" aria-label="${x}">`).join('')}</div></div>`).join('')}
+  <div class="modal-actions" style="flex-wrap:wrap"><button class="btn btn-ghost" id="pf-reset">Warna bawaan</button><button class="btn btn-ghost" id="pf-close">Batal</button><button class="btn" id="pf-save">Simpan</button></div></div>`;
+  document.body.appendChild(box);
+  const q=i=>box.querySelector(i);q('#pf-wa').value=prof.whatsapp||'';
+  const picked={};
+  box.querySelectorAll('[data-c]').forEach(row=>{
+    const k=row.dataset.c,[pick,...nums]=row.querySelectorAll('input');
+    const show=h=>{pick.value=h;nums.forEach((n,i)=>n.value=parseInt(h.substr(1+i*2,2),16));};
+    show(prof[k]||COLORS.find(c=>c[0]===k)[2]);picked[k]=prof[k]||'';
+    pick.oninput=()=>{picked[k]=pick.value;show(pick.value);};
+    nums.forEach(n=>n.onchange=()=>{picked[k]='#'+nums.map(x=>Math.min(255,Math.max(0,x.value|0)).toString(16).padStart(2,'0')).join('');show(picked[k]);});
+  });
+  q('#pf-close').onclick=()=>box.remove();
+  q('#pf-reset').onclick=()=>{COLORS.forEach(([k,,d])=>{const p=q(`[data-c="${k}"] input`);p.value=d;p.oninput();picked[k]='';});};
+  q('#pf-save').onclick=async e=>{
+    const btn=e.currentTarget;btn.disabled=true;
+    try{
+      const data={whatsapp:q('#pf-wa').value.trim(),theme:q('#pf-theme').value,lang:q('#pf-lang').value,...picked};
+      const file=q('#pf-photo').files[0];
+      if(file){const img=await createImageBitmap(file),m=Math.min(img.width,img.height),cv=document.createElement('canvas');cv.width=cv.height=256;
+        cv.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);data.photo=cv.toDataURL('image/jpeg',.8);}
+      const r=await saveProfile(data);applyProfile(r.profile);box.remove();toast('Profil disimpan');
+    }catch(err){btn.disabled=false;toast(err.message,true);}
+  };
+}
+document.querySelector('.m-head span')?.addEventListener('click',openProfile);
+// Jika sesi lama sudah dipulihkan sebelum script ini siap
+if(currentUser&&document.getElementById('admin-shell').style.display==='grid')window.showAdmin();
 </script>
 </body>
 </html>
