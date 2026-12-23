@@ -1812,15 +1812,25 @@ function tone(hex,bright,temp){
   return mix(c,temp<50?'#ff9a2e':'#4db8ff',Math.abs(temp-50)/125);
 }
 const SVG=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// Batas tunggu supaya popup loading tidak berputar terus jika server tidak menjawab
+const withTimeout=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Server terlalu lama merespons, coba lagi')),15000))]);
+let profLoading=false;
 async function openProfile(){
+  if(profLoading)return;profLoading=true;
   document.getElementById('prof')?.remove();
-  const box=document.createElement('div');box.id='prof';box.className='modal-backdrop open';
-  box.innerHTML='<div class="modal-box" role="dialog" aria-modal="true" style="max-width:380px"><div class="muted">Memuat...</div></div>';
-  box.onclick=e=>{if(e.target===box)box.remove();};
-  document.body.appendChild(box);
+  popup('load','Memuat profil...','Mohon tunggu sebentar');
   const id=currentUser.id;
-  try{const r=await api('/api/admin/profile');if(!box.isConnected||!currentUser||currentUser.id!==id)return;prof=r.profile;profileView(box,r.work);}
-  catch(e){box.remove();toast(e.message,true);}
+  try{
+    const r=await withTimeout(api('/api/admin/profile'));
+    if(!currentUser||currentUser.id!==id)return;
+    prof=r.profile;
+    const box=document.createElement('div');box.id='prof';box.className='modal-backdrop open';
+    box.innerHTML='<div class="modal-box" role="dialog" aria-modal="true" style="max-width:380px"></div>';
+    box.onclick=e=>{if(e.target===box)box.remove();};
+    document.body.appendChild(box);
+    profileView(box,r.work);popup();
+  }catch(e){popup();document.getElementById('prof')?.remove();toast(e.message,true);}
+  finally{profLoading=false;}
 }
 function profileView(box,work){
   const m=box.firstElementChild;
@@ -1867,6 +1877,7 @@ function profileEdit(box,work){
   paint();
   q('#pf-save').onclick=async e=>{
     const btn=e.currentTarget;btn.disabled=true;
+    popup('load','Menyimpan profil...','Mohon tunggu sebentar');
     try{
       const data={whatsapp:q('#pf-wa').value.trim(),theme:q('#pf-theme').value,lang:q('#pf-lang').value};
       if(changed){
@@ -1876,9 +1887,9 @@ function profileEdit(box,work){
       const file=q('#pf-photo').files[0];
       if(file){const img=await createImageBitmap(file),n=Math.min(img.width,img.height),cv=document.createElement('canvas');cv.width=cv.height=256;
         cv.getContext('2d').drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,256,256);data.photo=cv.toDataURL('image/jpeg',.8);}
-      const r=await saveProfile(data);applyProfile(r.profile);toast('Profil disimpan');
+      const r=await withTimeout(saveProfile(data));applyProfile(r.profile);popup();toast('Profil disimpan');
       if(box.isConnected)profileView(box,r.work);
-    }catch(err){btn.disabled=false;toast(err.message,true);}
+    }catch(err){popup();btn.disabled=false;toast(err.message,true);}
   };
 }
 document.querySelector('.m-head span')?.addEventListener('click',openProfile);
