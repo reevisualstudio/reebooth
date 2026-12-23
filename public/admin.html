@@ -1146,7 +1146,22 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
         const line = (a, b, bold) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.text(a, 110, y); doc.text(b, 196, y, { align: 'right' }); y += 7; };
         line(`Gaji pokok (${H} jam)`, rp(W)); line(`Overtime (${O} jam)`, rp(OT)); line('Bonus', rp(B));
         doc.line(110, y - 3, 196, y - 3); y += 2; doc.setFontSize(13); line('TOTAL DITERIMA', rp(W + OT + B), true);
-        doc.setFontSize(10); doc.setFont('helvetica', 'normal'); y = Math.max(y + 18, 230);
+        doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+        // Keterangan diambil dari kolom Catatan tiap hari kerja
+        const notes = rows.filter(l => String(l.note || '').trim());
+        if (notes.length) {
+          y += 6;
+          if (y > 270) { doc.addPage(); y = 20; }
+          doc.setFont('helvetica', 'bold'); doc.text('Keterangan', 14, y); doc.setFont('helvetica', 'normal'); y += 6;
+          for (const l of notes) {
+            for (const t of doc.splitTextToSize(`${l.work_date}: ${String(l.note).trim()}`, 182)) {
+              if (y > 278) { doc.addPage(); y = 20; }
+              doc.text(t, 14, y); y += 5;
+            }
+          }
+        }
+        if (y + 46 > 280) { doc.addPage(); y = 20; }
+        y = Math.max(y + 18, 230);
         doc.text('Karyawan', 40, y, { align: 'center' }); doc.text('Owner', 160, y, { align: 'center' });
         doc.line(20, y + 28, 60, y + 28); doc.line(140, y + 28, 180, y + 28);
         doc.setFontSize(8); doc.setTextColor(130); doc.text('Tarif: 7 jam kerja = Rp50.000 | 3 jam overtime = Rp15.000', 105, 285, { align: 'center' });
