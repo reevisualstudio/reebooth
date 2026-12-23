@@ -493,7 +493,18 @@ module.exports = async function handler(req, res) {
     }
 
     if (route === 'manual') {
-      if (req.method === 'GET') return res.status(200).json({ ok: true, orders: await sbFetch('manual_orders?order=created_at.desc&limit=100') });
+      if (req.method === 'GET') {
+        let q = 'manual_orders?order=created_at.desc&limit=100';
+        const d = String((req.query && req.query.date) || '');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+          const from = new Date(`${d}T00:00:00+07:00`);
+          if (!Number.isNaN(from.getTime())) {
+            const to = new Date(from.getTime() + 86400000);
+            q = `manual_orders?created_at=gte.${from.toISOString()}&created_at=lt.${to.toISOString()}&order=created_at.desc&limit=1000`;
+          }
+        }
+        return res.status(200).json({ ok: true, orders: await sbFetch(q) });
+      }
       const b = await readBody(req);
       if (req.method === 'DELETE') {
         if (req.query.all === '1') {
@@ -578,7 +589,7 @@ module.exports = async function handler(req, res) {
         const sessions = await sbFetch(`sessions?started_at=gte.${encodeURIComponent(startOfPrevYear.toISOString())}&order=started_at.desc`);
         const expenses = user.role === 'owner' ? await sbFetch('expenses?order=expense_date.desc,created_at.desc&limit=500') : [];
         const manual = await sbFetch(`manual_orders?paid=eq.true&created_at=gte.${encodeURIComponent(startOfPrevYear.toISOString())}`);
-        for (const m of manual || []) sessions.push({ id: m.id, started_at: m.created_at, price: m.price, customer_name: m.customer_name, tema: m.tema, token_code: m.token_code, manual: true });
+        for (const m of manual || []) sessions.push({ id: m.id, started_at: m.created_at, price: m.price, customer_name: m.customer_name, tema: m.tema, extras: m.extras, token_code: m.token_code, manual: true });
         sessions.sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
         // Filter periode (WIB): satu hari atau satu bulan. Operator hanya hari ini.
         const wib = (d) => new Date(new Date(d).getTime() + 7 * 3600000).toISOString();
@@ -609,6 +620,29 @@ module.exports = async function handler(req, res) {
         }
 
         const visibleSessions = periodRows;
+
+        // Peminat per tema: hari & bulan mengikuti filter (WIB). Data bulanan khusus Owner.
+        const dayKey = user.role === 'owner' && qDate ? qDate : todayWib;
+        const monthKey = user.role === 'owner' && qRv && !qDate ? qRv : dayKey.slice(0, 7);
+        const countThemes = (len, key) => {
+          const map = {};
+          for (const s of sessions) {
+            if (wib(s.started_at).slice(0, len) !== key) continue;
+            const names = [s.tema || 'Tanpa tema'];
+            for (const x of s.extras || []) {
+              const m = /^(?:Sesi \d+: |Tambah sesi )(.+) \(\d+ orang/.exec(x.label || '');
+              if (m) names.push(m[1]);
+            }
+            for (const n of names) map[n] = (map[n] || 0) + 1;
+          }
+          return map;
+        };
+        const popularity = {
+          day_key: dayKey,
+          month_key: monthKey,
+          day: user.role !== 'owner' || !(qRv && !qDate) ? countThemes(10, dayKey) : null,
+          month: user.role === 'owner' ? countThemes(7, monthKey) : null,
+        };
         const selectedMonth = req.query.month || `${Y}-${String(M + 1).padStart(2, '0')}`;
         const monthlyExpenses = (expenses || []).filter((e) => String(e.expense_date || '').startsWith(selectedMonth));
         const totalMonthlyExpense = monthlyExpenses.reduce((acc, e) => acc + Number(e.price || 0), 0);
@@ -628,6 +662,7 @@ module.exports = async function handler(req, res) {
           sessions: visibleSessions,
           expenses,
           period,
+          popularity,
           monthly_report: user.role !== 'owner' ? null : {
             month: selectedMonth,
             revenue: monthlyRevenue,
