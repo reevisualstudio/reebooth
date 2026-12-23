@@ -453,7 +453,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
           <div class="field"><label>Durasi foto (menit, mengikuti tema)</label><input id="mo-dur" type="number" value="10" readonly /></div>
           <div class="field"><label>Tambahan waktu (per 5 menit)</label><input id="mo-time" type="number" min="0" value="0" /></div>
           <div class="field"><label>Pembayaran</label><select id="mo-pay"><option value="cash">Cash</option><option value="qris">QRIS</option></select></div>
-          <div class="field"><label>Status</label><select id="mo-paid"><option value="1">Selesai (lunas)</option><option value="0">Belum</option></select></div>
+          
         </div>
         <div class="field"><label>Sesi tambahan (jika pelanggan 2 sesi atau lebih)</label><div id="mo-sessions"></div>
           <button type="button" class="btn btn-ghost" onclick="addMoSession()">+ Tambah sesi</button></div>
@@ -469,7 +469,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
           <button class="btn btn-ghost" onclick="$('mn-date').value='';loadManual()">Semua data</button></div></div>
         <div class="card" id="mn-total"><div class="stat-label" id="mn-label"></div><div class="stat-val" id="mn-sum">Rp 0</div><div class="small muted" id="mn-note"></div></div>
         <div class="card" style="padding:8px;"><div class="table-wrap"><table>
-          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Tema</th><th>Total</th><th>Bayar</th><th>Diinput oleh</th><th></th></tr></thead>
+          <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Jumlah orang</th><th>Tema</th><th>Total</th><th>Bayar</th><th>Diinput oleh</th><th></th></tr></thead>
           <tbody id="tbody-manual"></tbody></table></div></div>
       </section>
 
@@ -859,13 +859,13 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
       themeCache = (t.themes || []).filter(x => x.active !== false);
       if ($('mo-tema')) { $('mo-tema').innerHTML = themeCache.map(x => `<option>${esc(x.name)}</option>`).join(''); moTheme(); }
       $('tbody-manual').innerHTML = (m.orders || []).map(o => `<tr><td class="small">${new Date(o.created_at).toLocaleString('id-ID')}</td>
-        <td><strong>${esc(o.customer_name)}</strong><div class="small muted">${esc(o.customer_whatsapp || '')}</div></td><td>${esc(o.tema)}${(o.extras || []).filter(x => /^Sesi/.test(x.label)).map(x => `<div class="small muted">${esc(x.label)}</div>`).join('')}</td>
-        <td class="num">${rp(o.price)}</td><td>${o.payment_method.toUpperCase()} · ${o.paid ? '<span class="badge b-info">Selesai</span>' : '<span class="badge b-warn">Belum</span>'}</td>
+        <td><strong>${esc(o.customer_name)}</strong><div class="small muted">${esc(o.customer_whatsapp || '')}</div></td><td class="num">${Number(o.people_count) || 1} orang</td><td>${esc(o.tema)}${(o.extras || []).filter(x => /^Sesi/.test(x.label)).map(x => `<div class="small muted">${esc(x.label)}</div>`).join('')}</td>
+        <td class="num">${rp(o.price)}</td><td>${o.payment_method.toUpperCase()} · ${o.paid ? '<span class="badge b-info">Selesai</span>' : '<span class="badge b-warn">Belum</span>'}${o.social_consent ? `<div class="small muted">Upload sosmed: ${o.social_consent === 'ya' ? 'Ya' : 'Tidak'}</div>` : ''}</td>
         <td>${esc(o.created_by || '-')}</td>
         <td><button class="btn btn-ghost" onclick='showReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Struk</button>
         <button class="btn btn-ghost" onclick='editOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'>Edit</button>
         <button class="btn btn-ghost" onclick="togglePaid('${o.id}', ${!o.paid})">${o.paid ? 'Batal lunas' : 'Tandai lunas'}</button>
-        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Tidak ada data manual</td></tr>';
+        ${currentUser.role === 'owner' ? `<button class="btn btn-danger" onclick="delOrder('${o.id}')">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Tidak ada data manual</td></tr>';
     }
     const themeOpts = () => themeCache.map(x => `<option>${esc(x.name)}</option>`).join('');
     function addMoSession() {
@@ -898,7 +898,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
         + row('Nama', esc($('mo-name').value || '-')) + row('WhatsApp', esc($('mo-wa').value || '-')) + row('Tema', esc(t ? t.name : '-'))
         + row('Jumlah orang', `${people} x ${rp(per)}`) + row('Durasi foto', `${dur} menit`)
         + row('Tambahan waktu', blocks ? `${blocks * addons.time_minutes} mnt · ${rp(blocks * addons.time_price)}` : '-')
-        + row('Pembayaran', `${$('mo-pay').value.toUpperCase()}`) + row('Status', $('mo-paid').value === '1' ? 'LUNAS' : 'BELUM')
+        + row('Pembayaran', `${$('mo-pay').value.toUpperCase()}`)
         + moSessions().map((x, i) => row(`Sesi ${i + 2}`, `${esc(x.tema)} · ${x.people} org · ${x.minutes} mnt<br>${rp(moSessionPrice(x))}`)).join('')
         + (($('mo-note').value) ? row('Catatan', esc($('mo-note').value)) : '')
         + `<div class="rc-line"></div><div class="rc-row rc-total"><span>TOTAL</span><b>${rp(total)}</b></div><div class="rc-line"></div><div class="rc-foot">Terima kasih sudah berfoto!</div>`;
@@ -914,12 +914,37 @@ input:focus,select:focus{box-shadow:0 0 0 3px rgba(154,217,41,.35)}
       try {
         const r = await api('/api/admin/manual', { method: 'POST', body: JSON.stringify({
           customer_name: $('mo-name').value, customer_whatsapp: $('mo-wa').value, tema: $('mo-tema').value, people_count: $('mo-people').value,
-          photo_minutes: $('mo-dur').value, extra_time_blocks: $('mo-time').value, sessions: moSessions(), payment_method: $('mo-pay').value, paid: $('mo-paid').value === '1', note: $('mo-note').value }) });
+          photo_minutes: $('mo-dur').value, extra_time_blocks: $('mo-time').value, sessions: moSessions(), payment_method: $('mo-pay').value, paid: false, note: $('mo-note').value }) });
         ['mo-name', 'mo-wa', 'mo-note'].forEach(i => $(i).value = ''); $('mo-people').value = 1; $('mo-time').value = 0; $('mo-sessions').innerHTML = ''; moPreview();
         loadManual(); showReceipt(r.order);
       } catch (e) { toast(e.message, true); }
     }
-    async function togglePaid(id, paid) { try { await api('/api/admin/manual', { method: 'PATCH', body: JSON.stringify({ id, paid }) }); loadManual(); } catch (e) { toast(e.message, true); } }
+    function askConsent() {
+      return new Promise(resolve => {
+        const box = document.createElement('div');
+        box.className = 'modal-backdrop open';
+        box.innerHTML = `<div class="modal-box confirm-box" role="dialog" aria-modal="true"><h3>Apakah foto pelanggan boleh di-upload di sosial media?</h3>
+          <div class="modal-actions" style="justify-content:center;flex-wrap:wrap;"><button class="btn" data-a="ya">Ya</button><button class="btn btn-danger" data-a="tidak">Tidak</button><button class="btn btn-ghost" data-a="lewati">Lewati</button></div></div>`;
+        box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== box) return; box.remove(); resolve(b ? b.dataset.a : null); };
+        document.body.appendChild(box);
+      });
+    }
+    const paidBusy = new Set();
+    async function togglePaid(id, paid) {
+      if (paidBusy.has(id)) return;
+      paidBusy.add(id);
+      try {
+        const answer = paid ? await askConsent() : 'lewati';
+        if (!answer) return; // diklik di luar popup: batal
+        popup('load', 'Menyimpan...', 'Mohon tunggu sebentar');
+        const res = await api('/api/admin/manual', { method: 'PATCH', body: JSON.stringify({ id, paid, social_consent: answer === 'lewati' ? undefined : answer }) });
+        await loadManual();
+        popup();
+        if (res.consent_saved === false) toast('Status tersimpan, tetapi jawaban sosmed gagal disimpan. Jalankan supabase.sql.', true);
+        else toast(paid ? 'Ditandai lunas' : 'Status lunas dibatalkan');
+      } catch (e) { popup(); toast(e.message, true); }
+      finally { paidBusy.delete(id); }
+    }
     function setTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem('rb_theme', t); darkLabel(); markTheme(); }
     function markTheme() { const d = document.documentElement.dataset.theme === 'dark'; if ($('set-dark')) { $('set-dark').style.outline = d ? '2px solid var(--ink)' : 'none'; $('set-light').style.outline = d ? 'none' : '2px solid var(--ink)'; } }
     const bar = (pct, left) => `<div style="height:14px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0;"><div style="height:100%;width:${Math.max(0, Math.min(100, pct))}%;background:${pct < 15 ? 'var(--bad)' : pct < 40 ? '#d99a00' : 'var(--ok)'};"></div></div>`;
