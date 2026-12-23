@@ -537,7 +537,15 @@ module.exports = async function handler(req, res) {
       }
       if (req.method === 'PATCH') {
         const u = await sbFetch(`manual_orders?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { paid: !!b.paid } });
-        return res.status(200).json({ ok: true, order: u[0] });
+        // Disimpan terpisah agar pelunasan tetap berhasil walau kolom social_consent belum dibuat
+        let consentSaved;
+        if (b.social_consent === 'ya' || b.social_consent === 'tidak') {
+          try {
+            await sbFetch(`manual_orders?id=eq.${encodeURIComponent(b.id)}`, { method: 'PATCH', body: { social_consent: b.social_consent } });
+            consentSaved = true;
+          } catch { consentSaved = false; }
+        }
+        return res.status(200).json({ ok: true, order: u[0], consent_saved: consentSaved });
       }
       if (req.method === 'POST') {
         const name = String(b.customer_name || '').trim();
