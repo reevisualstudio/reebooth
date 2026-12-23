@@ -251,6 +251,30 @@ tbody tr:hover{background:var(--soft)}
 #login-screen #login-err{color:#ffd2d2!important;text-align:center}
 @media(max-width:760px){#login-screen{justify-content:center;padding:20px}}
 </style>
+<style id="gerak">
+#login-screen{justify-content:center!important;padding:20px!important;position:relative;overflow:hidden}
+#login-screen .login-card{position:relative;z-index:1;text-align:left}
+#login-screen .logo-login{margin:0 0 20px}
+.login-title,.login-sub{text-align:left}
+@keyframes naik{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.panel.active{animation:none}
+.panel.active>*,.sub.active>*{animation:naik .7s cubic-bezier(.22,1,.36,1) both}
+.panel.active>:nth-child(2),.sub.active>:nth-child(2){animation-delay:.08s}
+.panel.active>:nth-child(3),.sub.active>:nth-child(3){animation-delay:.16s}
+.panel.active>:nth-child(n+4),.sub.active>:nth-child(n+4){animation-delay:.24s}
+.card{transition:box-shadow .35s,transform .35s}
+.nav-btn,.btn{transition:background-color .35s,color .35s,box-shadow .35s,transform .35s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){#login-screen *,.panel *{animation:none!important;transition:none!important}}
+</style>
+<style>
+#pop{position:fixed;inset:0;z-index:300;display:none;place-items:center;padding:20px;background:rgba(8,24,15,.55);backdrop-filter:blur(5px)}
+#pop.open{display:grid}
+#pop .box{width:100%;max-width:340px;padding:30px 24px;border-radius:20px;text-align:center;background:var(--panel);color:var(--ink);animation:naik .4s cubic-bezier(.22,1,.36,1) both}
+#pop .ic{width:60px;height:60px;margin:0 auto 14px;border-radius:50%}
+#pop.load .ic{border:6px solid var(--soft);border-top-color:#9ad929;animation:spn .9s linear infinite}
+#pop.ok .ic{display:grid;place-items:center;background:#9ad929;color:#10240f;font-size:30px;font-weight:700}
+#pop h3{margin:0 0 6px;font-size:20px;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 
@@ -743,19 +767,21 @@ tbody tr:hover{background:var(--soft)}
       errEl.textContent = '';
       const lb = $('btn-login'); if (lb.disabled) return;
       lb.disabled = true; lb.innerHTML = '<span class="spin"></span> Mohon tunggu...';
+      popup('load', 'Memuat...', 'Mohon tunggu sebentar');
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: $('login-user').value.trim(), password: $('login-pass').value }),
         });
         const json = await res.json();
-        if (!json.ok) { errEl.textContent = json.error; return; }
+        if (!json.ok) { popup(); errEl.textContent = json.error; return; }
         authToken = json.token;
         localStorage.setItem('rb_admin_token', authToken);
         currentUser = json.user;
         $('login-user').value = ''; $('login-pass').value = '';
         showAdmin();
-      } catch (err) { errEl.textContent = 'Gagal login: ' + err.message; }
+        popup('ok', 'Selamat datang, ' + currentUser.username, 'Anda masuk sebagai ' + (currentUser.role === 'owner' ? 'Owner' : 'Operator'));
+      } catch (err) { popup(); errEl.textContent = 'Gagal login: ' + err.message; }
       finally { lb.disabled = false; lb.textContent = 'Masuk'; }
     }
 
@@ -1576,6 +1602,19 @@ async function removeLoginBg(){
   if(!(await askConfirm('Hapus background layar login?')))return;
   try{await api('/api/admin/settings',{method:'POST',body:JSON.stringify({action:'remove_login_bg'})});showLoginBg('');toast('Background dihapus');}
   catch(e){toast(e.message,true);}
+}
+</script>
+<div id="pop" role="status" aria-live="polite"><div class="box"><div class="ic"></div><h3></h3><div class="small muted"></div></div></div>
+<script>
+let popTimer;
+function popup(type,title,text){
+  const p=document.getElementById('pop');clearTimeout(popTimer);
+  if(!type){p.className='';return;}
+  p.className='open '+type;
+  p.querySelector('.ic').textContent=type==='ok'?'✓':'';
+  p.querySelector('h3').textContent=title;
+  p.querySelector('.muted').textContent=text;
+  if(type==='ok'){popTimer=setTimeout(()=>popup(),2500);p.onclick=()=>popup();}else p.onclick=null;
 }
 </script>
 <script id="tema-hijau">
